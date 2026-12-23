@@ -45,6 +45,8 @@ server.main()
             try:
                 with opener.open(base + "/ping", timeout=1) as response:
                     assert response.read() == b"OK"
+                with opener.open(base + "/", timeout=2) as response:
+                    assert b'class="camflow-address"' not in response.read()
                 break
             except urllib.error.URLError:
                 assert time.monotonic() < deadline and process.poll() is None, "server did not start"

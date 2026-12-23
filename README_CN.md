@@ -4,15 +4,15 @@
 
 [![GitHub stars](https://img.shields.io/github/stars/suzuran0y/CCTV-Smartphone-AI-Monitoring?style=social)](#stars)
 [![GitHub forks](https://img.shields.io/github/forks/suzuran0y/CCTV-Smartphone-AI-Monitoring?style=social)](#stars)
-[![Version](https://img.shields.io/badge/version-v1.1.7-black)](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)
+[![Version](https://img.shields.io/badge/version-v1.1.8-black)](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)
 [![Python](https://img.shields.io/badge/python-3.9%2B-yellow)](https://www.python.org/)
-[![Android](https://img.shields.io/badge/Android-8.0%2B-green)](CamFlow_UserGuide.md)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-green)](CamFlow_UserGuide_CN.md)
 <br>
 [🇺🇸 English](README.md) | [🇨🇳 中文](README_CN.md)
 
 本项目已被 [科技爱好者周刊](#CR)、[科技补全](#CR)及 [Open Source](#CR)收录。感谢他们的认可与支持。
 
-🚀 最新更新（持续迭代中）：[v1.1.7 — 2026-11-25](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)
+🚀 最新更新（持续迭代中）：[v1.1.8 — 2026-12-22](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)
 
 Sentinel 是一个运行于局域网环境中的分布式实时视觉系统框架。
 
@@ -71,7 +71,7 @@ Sentinel 是一个运行于局域网环境中的分布式实时视觉系统框�
 - [5. 版本信息与项目说明](#sec5)
   - [5.1. 系统版本信息](#sec51)
   - [5.2. 数据存放位置](#sec52)
-  - [5.3. 后续规划](#sec53)
+  - [5.3. 版本进展与后续计划](#sec53)
   - [5.4. 使用与授权说明](#sec54)
 
 ---
@@ -120,8 +120,8 @@ Sentinel 的设计目标不是提供单一监控功能，而是构建一个可�
 - **结构化多模态视觉认知能力**  
   在触发条件后调用视觉模型进行语义分析，输出结构化结果，支持风险分级与事件管理。
 
-- **明确可验证的手动连接流程**
-  PC 端启动时输出 CamFlow 地址，Android 客户端提供地址校验与 `/ping` 连接测试。
+- **扫码与手动配对**
+  扫描 Dashboard 上的二维码，或手动输入 PC 地址和一次性配对码。[配对](#camera-pairing)前可点击 **Check connection** 确认手机能否连接电脑。
 
 - **结构化日志与配置管理系统**  
   本地生成运行日志与 AI 事件记录，支持可追溯与数据分析。
@@ -390,46 +390,33 @@ SLEEP → OBSERVE 状态机、触发/持续时间统计、AI 调用健康监测.
 
 Sentinel 并不依赖专用监控摄像头，而是配套提供自研 Android 客户端 **CamFlow**，用于完成图像采集与数据上传。
 
-CamFlow 将普通手机转化为实时摄像终端，并：
+CamFlow 通过局域网直接连接 Sentinel。手机控制拍摄，PC 负责预览、录像、截图与 AI 分析。
 
 <table>
 <tr>
 <td width="55%">
 
-#### ① 实时图像采集与上传
+#### ① 配对手机
 
-- 调用手机原生摄像头
-- 以 JPEG 单帧形式持续上传
-- 在 Settings 配置上传率、JPEG 质量与[分辨率偏好](CamFlow_UserGuide_CN.md#resolution-preference)
-- 最多两笔并发上传，提供状态计数且不排队积压旧帧；并发请求可能乱序到达
+- 打开管理员面板，点击 **Add CamFlow**。
+- 扫描二维码或填写 PC 地址和一次性配对码。确认地址和设备名，点击 **Pair with PC**。
 
----
+#### ② 调整拍摄画面
 
-#### ② 手动配置与连接
+- 在 PC 点击 **Enable Ingest**。手机点击 **Switch camera** 选择前置或后置摄像头，再点击 **Start camera** 开始采集。
+- **Hide preview** 只隐藏手机上的预览，PC 继续接收画面。
+- 选择[采集档位](CamFlow_UserGuide_CN.md#resolution-preference)，也可以分别调整三项图像参数。
 
-- Dashboard 副标题旁和命令行启动信息均会显示 CamFlow 所需的 `IP:PORT`
-- 首次启动 CamFlow 时手动输入该地址，以后启动会先测试已保存的连接
-- 严格校验 IP、端口及 HTTP/HTTPS 地址，并提供实时调试信息
-- 指定设备特定摄像头（代码接口）
+#### ③ 在 PC 上查看状态
 
----
-
-#### ③ 控制运行状态
-
-- 支持启动/停止采集
-- 可关闭预览以节能
-- 提供运行状态反馈
-
----
-
-CamFlow 与 PC 端形成“移动采集 + 本地处理”的完整系统架构，  
-无需额外硬件设备即可构建实时视觉系统。
+- 开启[后台运行](CamFlow_UserGuide_CN.md#background-mode)后可以切换应用或息屏，在通知栏或 CamFlow 内停止采集。
+- 展开[管理员面板](#device-status)，查看手机电量、屏幕状态和最近收帧时间。
 
 </td>
 
 <td width="45%" align="center">
 
-<img src="assets/app_main_page.jpg" width="40%">
+<img src="assets/camflow-live.png" width="65%" alt="CamFlow 采集页的镜头控制与后台运行开关">
 
 <br>
 <b>图 5 - CamFlow 应用界面</b>
@@ -455,12 +442,12 @@ CamFlow 与 PC 端形成“移动采集 + 本地处理”的完整系统架构�
 
 ## 3. 项目部署 [⌃](#top)
 
-请按照以下顺序完成项目的基础部署：
+| 设备 | 下载 | 首次使用 |
+|---|---|---|
+| Windows x64 电脑 | [Sentinel v1.1.8 目录包](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.8/Sentinel-v1.1.8-Windows-x64.zip) | 完整解压，打开 `Sentinel.exe`，点击 [Start Sentinel](#desktop-start)。 |
+| Android 手机 | [CamFlow v1.2.0 安装包](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/camflow-v1.2.0/CamFlow-v1.2.0.apk) | [安装 CamFlow](#sec34) 并[与电脑配对](#camera-pairing)。 |
 
-- 获取项目源码
-- 部署 PC 端服务器
-- 安装 Android 客户端 APK
-
+使用以上安装包可跳过源码配置。如需从源码运行，请先[获取项目源码](#sec32)，再按[PC 端部署](#sec33)中的说明操作。
 
 ### 项目结构 📂
 
@@ -496,6 +483,7 @@ Sentinel/
 │   │
 │   ├── core/                     # 系统核心运行模块
 │   │   ├── auth.py               # 管理会话与设备配对
+│   │   ├── camflow.py            # 配对二维码、手机状态与帧序校验
 │   │   ├── frame_buffer.py       # 最新帧缓存（系统数据共享中心）
 │   │   ├── logger.py             # 日志初始化
 │   │   ├── runtime.py            # 全局运行状态管理
@@ -503,6 +491,7 @@ Sentinel/
 │   │   └── __init__.py
 │   │
 │   ├── net/                      # 网络相关模块
+│   │   ├── lan.py                # 桌面端、Dashboard 和配对二维码使用的局域网地址
 │   │   ├── net_discovery.py      # 保留的局域网实验模块（默认流程不启用）
 │   │   └── __init__.py
 │   │
@@ -531,9 +520,14 @@ Sentinel/
 │   ├── build.gradle.kts
 │   ├── settings.gradle.kts
 │   ├── ...
-│   └── CamFlow-v1.1.2.apk        # 当前本地构建安装包（debug-signed）
+│   ├── CamFlow-v1.1.2.apk        # 上一版 Android 客户端
+│   └── CamFlow-v1.2.0.apk        # 当前 Android 安装包
 │
 ├── assets/                       # README 展示图片
+│   ├── camflow-live.png          # 手机采集页
+│   ├── camflow-pair.png
+│   ├── camflow-settings.png
+│   ├── camflow-dark.png
 │   ├── app_main_page.jpg
 │   ├── app_setting_page.jpg
 │   └── app_failed_hint.jpg
@@ -553,11 +547,11 @@ Sentinel/
 
 ### 3.1. 环境要求 [⌃](#top)
 
-| PC 端 | Android 端 |
-|---------------|-------------------|
-| Python 3.9 及以上 | Android 8.0 及以上 |
-| Windows / macOS / Linux | 允许安装未知来源应用 |
-| 安装 Git（用于克隆仓库） | 与 PC 位于同一局域网 |
+| 组件 | 环境要求 |
+|---|---|
+| [Windows 桌面端](#windows-install) | Windows 10 或 11 x64，安装 Microsoft Edge WebView2 Runtime。目录包自带 Python，从源码启动需安装 Python 3.12。 |
+| 命令行服务端 | Windows、macOS 或 Linux，安装 Python 3.9 及以上版本。 |
+| CamFlow | Android 8.0 及以上版本，允许使用摄像头。手机与 PC 接入同一可信局域网。 |
 
 ---
 
@@ -577,6 +571,8 @@ cd CCTV-Smartphone-AI-Monitoring
 <a id="sec33"></a>
 
 ### 3.3. PC 端部署 [⌃](#top)
+
+使用 Windows 桌面端可直接跳到 [3.3.3](#windows-install)。以下 3.3.1 和 3.3.2 适用于命令行服务端。
 
 #### 3.3.1. 创建虚拟环境（推荐）
 > Windows 系统
@@ -602,16 +598,36 @@ pip install -r requirements.txt
 flask>=2.2                     # Web 服务
 numpy>=1.23                    # 图像数据处理
 opencv-python>=4.8             # 图像解码与视频写入
-volcenginesdkarkruntime        # AI 模块依赖
+volcengine-python-sdk[ark]     # AI 模块依赖
 ```
+
+<a id="windows-install"></a>
 
 #### 3.3.3. Windows 桌面端
 
-在 Windows 10 或 11 上，安装 Python 3.12 后双击项目根目录的 [Sentinel.cmd](Sentinel.cmd)。按首次提示准备 `.venv` 并安装桌面依赖。配置成功后会在根目录生成带摄像头图标的 **Sentinel.exe**，以后双击该 EXE 即可打开 Sentinel，无需命令行窗口。依赖缺失时，启动器会提示重新运行 Sentinel.cmd。
+**Windows x64 目录包**　将 [Sentinel v1.1.8](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.8/Sentinel-v1.1.8-Windows-x64.zip) 完整解压到新目录，保持 `Sentinel.exe` 和 `_internal` 在同一文件夹内。双击 EXE 即可[启动服务](#desktop-start)。升级前先关闭旧版，再按[数据目录说明](#sec52)保留设置与配对。
 
-如需桌面快捷方式，可右键生成的 **Sentinel.exe**，选择 **发送到 → 桌面快捷方式**，必要时先点 **显示更多选项**。EXE 应与 `.venv` 和源码一同保留在仓库目录中，生成文件作为本地构建产物保存。
+**从源码启动**　安装 Python 3.12 后双击项目根目录的 [Sentinel.cmd](Sentinel.cmd)。按首次提示准备 `.venv` 并安装桌面依赖。配置成功后会在根目录生成带摄像头图标的 **Sentinel.exe**，以后双击该 EXE 即可打开 Sentinel，无需命令行窗口。依赖缺失时，启动器会提示重新运行 Sentinel.cmd。
 
-使用 Windows x64 目录版时，保留完整的 `Sentinel` 文件夹并双击 `Sentinel.exe`。打包版和数据目录的用法见 [Windows 桌面指南](docs/Sentinel_Desktop_CN.md)。
+**桌面快捷方式**　右键 **Sentinel.exe**，选择 **发送到 → 桌面快捷方式**。Windows 11 必要时先点 **显示更多选项**。源码版启动器需与 `.venv` 和源码一同保留。移动目录后，请重新创建快捷方式。
+
+若启动时提示缺少运行环境，安装 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) 后重新打开 Sentinel。
+
+<details>
+<summary>从源码构建 Windows x64 目录包（可选）</summary>
+
+在项目根目录使用独立的 Windows x64 Python 3.12 环境运行以下 PowerShell 命令。
+
+```powershell
+python -m venv .local-validation\desktop-build-env
+$buildPython = ".\.local-validation\desktop-build-env\Scripts\python.exe"
+& $buildPython -m pip install -r requirements-desktop-build.txt
+.\build_desktop.ps1 -Python $buildPython
+```
+
+构建完成后，在新生成的 `.local-validation\desktop-build-*\dist\Sentinel\` 目录中打开 `Sentinel.exe`。移动程序时请保留整个文件夹。
+
+</details>
 
 ---
 
@@ -619,7 +635,7 @@ volcenginesdkarkruntime        # AI 模块依赖
 
 ### 3.4. Android 端部署 [⌃](#top)
 
-**兼容性：** 当前认证服务器需搭配 CamFlow v1.1.2，v1.1.0／v1.1.1 无法匿名上传。
+**兼容性**　建议先更新 Sentinel v1.1.8，再覆盖安装 [CamFlow v1.2.0](PhoneCamSender/CamFlow-v1.2.0.apk)，保留原有配对和采集偏好。CamFlow v1.1.2 仍可上传图像，无法上报手机状态。更早的匿名上传版本无法接入。
 
 Android 端应用 CamFlow 负责了项目的摄像功能与图像上传。应用源码位于项目库路径：
 
@@ -630,18 +646,14 @@ PhoneCamSender/
 已编译 APK 文件路径：
 
 ```
-PhoneCamSender/CamFlow-v1.1.2.apk
+PhoneCamSender/CamFlow-v1.2.0.apk
 ```
 
 #### 3.4.1. 使用 APK 快速安装（推荐）
 
-对于普通使用者，直接使用安装包比较方便：
-
-1. 使用克隆仓库中的安装包文件或从项目 Release 页面下载 APK 文件；
-
-2. 打开 APK 文件，将 **CamFlow** 安装到 Android 设备；
-
-3. 若系统提示，允许安装未知来源应用，完成安装并打开应用。
+1. 在手机上下载 [CamFlow v1.2.0 APK](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/camflow-v1.2.0/CamFlow-v1.2.0.apk)，也可以从 `PhoneCamSender/` 传到手机。
+2. 打开 APK，按系统提示允许从可信来源安装。已安装 CamFlow 时选择更新。
+3. 启动 CamFlow，按[配对步骤](CamFlow_UserGuide_CN.md#camera-pairing)操作。如果手机显示 **Ready**，请先核对已保存的 PC 地址再开始采集。
 
 #### 3.4.2. Android Studio 编译安装（可选）
 
@@ -663,7 +675,7 @@ PhoneCamSender/CamFlow-v1.1.2.apk
 
 ## 4. 运行项目 [⌃](#top)
 
-> 先在 PC 端启动 Sentinel，再让 CamFlow 通过局域网连接，最后在 Dashboard 打开 **Ingest** 查看画面。每次启动时，接收和录像默认关闭。
+> 先在 PC 端启动 Sentinel，配对 CamFlow，在 Dashboard 打开 **Ingest**，再点击手机上的 **Start camera**。每次启动时，接收和录像默认关闭。
 
 ---
 
@@ -675,9 +687,9 @@ PhoneCamSender/CamFlow-v1.1.2.apk
 
 #### 4.1.1. Windows 桌面端
 
-1. 首次运行 **Sentinel.cmd** 完成配置。以后打开项目根目录的 **Sentinel.exe** 或其桌面快捷方式，再点击 **Start Sentinel**。
+1. 打开解压目录中的 **Sentinel.exe** 或其桌面快捷方式。从源码运行时，首次使用请先[配置启动器](#windows-install)。点击 **Start Sentinel** 启动服务。
 2. 首次使用时点击 **Show token**，保存令牌后在 Dashboard 顶部的权限面板中输入。点击 **I saved the token** 可收起令牌提示区。
-3. 在手机端填入 Dashboard 副标题旁的 **CamFlow** 地址。按[摄像头配对步骤](#camera-pairing)操作，再打开 **Ingest**。
+3. 按[摄像头配对步骤](#camera-pairing)操作，打开 **Ingest**，再在手机上点击 **Start camera**。
 4. 点击 **Stop Sentinel** 可结束当前录像并停止服务。最小化时服务继续运行。运行中关闭窗口时，程序会询问是否停止服务并退出。
 
 #### 4.1.2. 命令行与浏览器
@@ -696,42 +708,22 @@ python server.py
 
 ### 4.2. 启动 CamFlow（Android App） [⌃](#top)
 
-#### 4.2.1. 前置条件
+#### 4.2.1. 连接 Sentinel
 
-- PC 与手机连接到 同一局域网（同一 Wi-Fi）；
-- PC 端服务已启动，并能在浏览器打开 Dashboard。
+1. 将手机和 PC 接入同一可信局域网。启动 Sentinel，以管理员身份登录。
+2. 点击 **Add CamFlow**。在手机上选择 **Scan QR code**，也可以手填 Dashboard 副标题旁的 **CamFlow** 地址（例如 `192.168.1.10:8000`）和 8 位配对码。
+3. 核对地址与 **Device name**，点击 **Pair with PC**。配对成功后自动保存。已配对手机打开应用即进入 **Ready** 待机页。
 
-#### 4.2.2. 连接方式
+**Check connection** 可检查地址是否可达。更换 PC 时，打开 **Settings → Pair with another PC**，详见[手机配对](CamFlow_UserGuide_CN.md#camera-pairing)。
 
-- CamFlow 默认采用手动地址配置，不再尝试自动发现服务器。
-- 首次启动时，App 会提示输入 Sentinel 服务器地址。
-- 在 PC 端启动 Sentinel，将 Dashboard 副标题旁或终端中标为 **CamFlow** 的地址填入 App：
+#### 4.2.2. 开始与停止
 
-```
-CamFlow:    192.168.1.10:8000
-```
+1. 在 PC 点击 **Enable Ingest**，在手机点击 **Start camera** 并允许访问摄像头。Sentinel 接收首帧后，手机显示 **Streaming**。
+2. 通过 **Live View** 确认拍摄角度。**Switch camera** 切换前后镜头。**Hide preview** 和 **Show preview** 仅控制手机上的预览。
+3. 需要切换应用或锁屏后继续传输时，开启 **Background mode** 并允许通知。默认情况下，离开 CamFlow 会停止摄像，返回后需重新点击 **Start camera**。
+4. 点击 **Stop camera** 或通知栏中的 **Stop** 停止采集。PC 的接收、录像和 AI 开关仍由管理员控制。
 
-也可在设置页修改地址，先点击 `Test connection`，显示连接成功后再点击 `Save`。
-
-#### 4.2.3. 启动上传（推送帧）
-
-1. 管理员登录 Dashboard，点击 **Add CamFlow** 生成配对码。
-2. 在 CamFlow 设置页填写服务器地址、设备名和配对码，点击 **Pair / Re-pair**，再点击 **Save**。
-3. 管理员开启 **Ingest**；相机运行且凭据有效时，CamFlow 才能采集并上传。
-
-**Test connection** 成功仅说明服务器可达，不代表具有上传权限。详见[摄像头配对](#camera-pairing)与手机端[配对步骤](CamFlow_UserGuide_CN.md#camera-pairing)。
-
-#### 4.2.4. 在 PC 端查看画面
-
-- 在桌面窗口查看 Dashboard，或在浏览器中打开终端显示的 Dashboard 地址。
-
-- 由于 `Ingest` 默认为 `off` 状态，因此初打开页面时 Live View 栏不会显示摄像端画面而是 `Ingest OFF - enable in dashboard`。
-
-- 管理员登录后点击 `Enable Ingest`，查看 Live View 是否出现画面。如果没画面，则展开 Live View 栏下方的 Logs 栏（默认折叠）查看是否出现 ingest disabled 等，并根据信息调试设置。
-
-- 正常情况下，随着 `Ingest` 状态为 `ON` ，PC 端的 dashboard 中的 Live View 栏会立刻更新摄像设备的图像信息。
-
-至此，CamFlow 服务以及与 PC 端的数据传输已成功启动。而 CamFlow 的详细使用说明请参考仓库中的文档：**[CamFlow 使用说明](CamFlow_UserGuide_CN.md)**。
+详见[后台运行](CamFlow_UserGuide_CN.md#background-mode)和[上传诊断](CamFlow_UserGuide_CN.md#upload-diagnostics)。
 
 ---
 
@@ -942,7 +934,7 @@ Live View 下方有三个按钮，其在初始状态下默认未开启：`Enable
 | 默认模式访客 | 只查看实时画面与基础状态 |
 | 隐私模式访客 | 只能打开登录页面；画面与状态需管理员登录 |
 | 管理员 | 配置、录像、截图、日志、AI 事件、关闭服务和设备管理 |
-| 已配对 CamFlow | 仅上传图像，没有管理权限 |
+| 已配对 CamFlow | 可上传图像并上报本机状态，无管理权限 |
 
 在 **Viewing mode** 选择模式并点击 **Apply**。更改模式会保存当前配置，即使 Autosave 关闭也会保存。隐私模式会停止既有匿名流，但不能收回已经查看或保存的画面。
 
@@ -952,15 +944,31 @@ Live View 下方有三个按钮，其在初始状态下默认未开启：`Enable
 
 #### 4.3.9. 摄像头配对与撤销
 
-1. 管理员登录并点击 **Add CamFlow**。
-2. 在手机 Settings 输入服务器地址、设备名及 8 位配对码。
-3. 点击 **Pair / Re-pair**，再点击 **Save**，并在 Dashboard 开启 **Ingest**。
+1. 展开 **Administrator**，点击 **Add CamFlow**。二维码包含局域网地址和一次性配对码，倒计时为 5 分钟。生成新码后旧码立即失效。
+2. 若出现 **QR address**，选择手机能访问的 PC 局域网地址，切换后使用新码。也可在手机手动填写地址和配对码。完成[手机配对](CamFlow_UserGuide_CN.md#camera-pairing)后，在设备列表核对名称。管理员令牌只在 PC 端使用。
+3. 点击 **Revoke** 可撤销该手机的上传和状态上报权限。手机端的 **Forget this PC** 只清除本机凭据。恢复连接需重新配对。
 
-配对码一次有效、5 分钟过期；生成新码会替换旧码。不要将管理员令牌填入手机。手机端操作详见 [CamFlow 配对说明](CamFlow_UserGuide_CN.md#camera-pairing)。
+手机使用 Android Keystore 加密保存绑定到服务器地址的凭据，凭据不随备份转移。PC 端仅保存设备令牌摘要。
 
-Android Keystore 加密保存各设备凭据，绑定服务器地址并排除在备份之外；服务端只保存设备令牌摘要。点击某台设备的 **Revoke** 可使其凭据失效；更换服务器、清除本地凭据或被撤销后均需重新配对。
+> 手机显示 **Ready** 而管理员列表为空时，请核对当前 PC 使用的[数据目录](#sec52)。不同目录分别保存配对记录。切换到新目录后需要重新配对，服务每次启动后都需要重新开启 **Ingest**。详见[连接排查](CamFlow_UserGuide_CN.md#connection-check)。
 
-多台已配对手机共用一个画面缓冲区，不会产生独立摄像头画面。上传被拒绝或停滞时，见[上传诊断](CamFlow_UserGuide_CN.md#upload-diagnostics)。
+<a id="device-status"></a>
+
+##### 4.3.9.1. 在管理员面板查看手机状态
+
+**Live View** 下方显示最近一帧的来源。展开 **Administrator** 可按设备查看镜头、屏幕、电量、充电状态、后台运行设置、App 版本、最近联系时间、最近收帧时间、实收帧率与尺寸。访客无法查看这些设备资料。
+
+| 状态 | 含义与操作 |
+|---|---|
+| Paired · No active session | 已配对，尚无活动会话。请在手机开始采集。 |
+| Live · Screen off | 手机报告已息屏，PC 持续收到新帧。 |
+| Online · No new frames | 手机仍在上报状态。请检查摄像头和[画面过期阈值](#frame-freshness)。 |
+| Ingest off | 点击 **Enable Ingest** 允许接收。 |
+| Device details unavailable | 客户端版本较早，或状态报告已超过 35 秒。图像仍可能正常抵达。 |
+| Last contact lost | 超过 35 秒未收到图像或状态报告，请检查手机与网络。 |
+| Stopped | 手机已报告停止。请在手机端重新开始。 |
+
+多台手机共用同一路预览、录像和 AI 输入。10 秒内有不同手机上传时，页面会提示多机共用。需要持续观看同一视角时，请停止其他手机的采集。
 
 ---
 
@@ -1645,13 +1653,12 @@ Only output one JSON object. Do not output markdown or extra explanations.
 
 Sentinel 系统由 **PC 端服务程序 + Web Dashboard + Android 端 CamFlow** 组成，当前版本信息如下：
 
-- **Sentinel（PC + Dashboard）版本**：v1.1.7
-- **CamFlow（Android 源码）版本**：v1.1.2
-- **仓库内 CamFlow APK 版本**：v1.1.2（debug-signed）
-- **本文档版本**：v1.1.7
-- **最后更新日期**：2026-11-25
+- **Sentinel（PC + Dashboard）版本**：v1.1.8
+- **CamFlow（Android）版本**：v1.2.0
+- **本文档版本**：v1.1.8
+- **最后更新日期**：2026-12-22
 
-Dashboard 页脚显示当前 PC 版本。手机端继续使用 **CamFlow v1.1.2**。
+Dashboard 页脚显示当前 PC 版本。使用 **CamFlow v1.2.0** 可查看[手机状态](#device-status)并按序接收图像。
 
 ---
 
@@ -1664,24 +1671,27 @@ Dashboard 页脚显示当前 PC 版本。手机端继续使用 **CamFlow v1.1.2*
 | Windows 桌面端 | `%LOCALAPPDATA%\Sentinel` |
 | `python server.py` | 项目根目录 |
 
-每个数据目录分别保存设置、配对记录、日志及默认的 `recordings` 目录。若要在桌面端沿用已有数据，先停止旧服务，再通过 `--data-dir` 指定原数据目录。命令示例见 [Windows 桌面指南](docs/Sentinel_Desktop_CN.md#本地数据与旧部署)。
+每个数据目录分别保存设置、管理员令牌、手机配对、日志和默认的 `recordings` 目录。两种桌面启动方式共用默认数据目录，升级目录包时无需复制这些数据。
+
+从 `server.py` 切换到桌面端时，先停止旧服务。若要保留原来的配对，请将 `--data-dir` 指向含有 `app\config` 的原项目根目录。例如，在解压后的 `Sentinel` 目录中打开 PowerShell 并运行以下命令。
+
+```powershell
+.\Sentinel.exe --data-dir "C:\Projects\CCTV-Smartphone-AI-Monitoring"
+```
+
+也可在快捷方式的 **目标** 中将参数加在 EXE 路径后，含空格的路径需加引号。`Sentinel.cmd` 同样支持这些参数。相对的 **Output Root** 从数据目录起算，绝对路径保持不变。
+
+如需更换端口，使用 `--port 8001` 并同步更新手机地址。`--host 127.0.0.1` 仅允许本机访问，此时手机无法通过局域网连接。
 
 ---
 
 <a id="sec53"></a>
 
-### 5.3. 后续规划 [⌃](#top)
+### 5.3. 版本进展与后续计划 [⌃](#top)
 
-后续可考虑的优化方向包括：
+本版的[扫码配对](#camera-pairing)、[后台采集](CamFlow_UserGuide_CN.md#background-mode)和[手机状态](#device-status)已可使用。下一步计划扩展对更多平台和操作系统的支持。
 
-- **安全机制**
-  - HTTPS 部署与独立只读账户（管理认证和设备配对已在 v1.1.4 实现）
-- **传输性能**
-  - 用 WebSocket / WebRTC 替代部分 HTTP 轮询或 MJPEG（降低延迟与资源占用）
-  - 自适应帧率 / 分辨率控制（根据网络与 CPU 动态调参）
-- **AI 调用**
-  - 可插拔模型接口扩展（OpenAI / 本地视觉模型 / 其他平台）
-  - 更精细的事件聚合与规则引擎（减少误报/漏报）
+各版本已完成的功能和下一步方向统一记录在 [更新日志 · Issue #2](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)。
 
 ---
 

@@ -36,6 +36,16 @@ CODEX_MODIFICATION_LOG.md
 /Sentinel.exe
 /Sentinel.build-*.exe
 
+# Local signing keys and credentials
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+keystore.properties
+signing.properties
+/PhoneCamSender/Keystore
+
 # Local release preparation notes (not project documentation)
 /docs/release-v1.1.4.md
 /docs/upload-diagnostics.md

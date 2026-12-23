@@ -1,155 +1,88 @@
-
 <a id="top"></a>
 
 # CamFlow 使用说明
 
-[![Version](https://img.shields.io/badge/version-v1.1.2-black)](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)
-[![Android](https://img.shields.io/badge/Android-8.0%2B-green)](CamFlow_UserGuide_CN.md)
-[![Role](https://img.shields.io/badge/role-Client-blue)](README_CN.md)
-[![Protocol](https://img.shields.io/badge/protocol-HTTP%20Upload-orange)](#sec42)
+[![Version](https://img.shields.io/badge/version-v1.2.0-black)](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-green)](#sec13)
+[![Sentinel](https://img.shields.io/badge/Sentinel-v1.1.8-blue)](README_CN.md)
+[![Protocol](https://img.shields.io/badge/CamFlow-protocol%201-orange)](#sec42)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey)](#sec54)
+<br>
+[🇺🇸 English](CamFlow_UserGuide.md) | [🇨🇳 中文](CamFlow_UserGuide_CN.md)
 
-**语言** --- [🇨🇳 中文](CamFlow_UserGuide_CN.md) | [🇺🇸 English](CamFlow_UserGuide.md)
+CamFlow 将 Android 手机变成 [Sentinel](README_CN.md) 的摄像头。手机负责选择镜头和控制拍摄，电脑负责实时预览、录像、截图与 AI 分析。
 
-> CamFlow 是 Sentinel 系统的 Android 端“图像采集与发送”子模块，安装该应用是部署使用 Sentinel（PC 端程序 + Web Dashboard）的前置步骤。该使用说明主要方便使用者了解该程序功能信息与用法、复现部署流程与解决常见故障。
+<p align="center">
+  <img src="assets/camflow-pair.png" width="29%" alt="Pair with Sentinel">
+  &nbsp;&nbsp;
+  <img src="assets/camflow-live.png" width="29%" alt="CamFlow streaming">
+  &nbsp;&nbsp;
+  <img src="assets/camflow-settings.png" width="29%" alt="CamFlow settings">
+  <br>
+  <b>图 1 - 配对、采集与设置</b>
+</p>
+
+> **快速开始**　[安装 CamFlow](#sec13) → [配对 PC](#camera-pairing) → 在 PC 开启 **Ingest** → 在手机点击 **Start camera**。需要锁屏后继续使用时，先开启 [Background mode](#background-mode)。
 
 ---
 
 ## 目录
 
-- [1. 项目介绍](#sec1)
-  - [1.1. 定位](#sec11)
-  - [1.2. 功能概述](#sec12)
-  - [1.3. 安装方式](#sec13)
-
+- [1. 项目概览](#sec1)
+  - [1.1. 工作方式](#sec11)
+  - [1.2. 功能概览](#sec12)
+  - [1.3. 安装与升级](#sec13)
 - [2. 使用流程](#sec2)
-  - [2.1. 启动与界面](#sec21)
-  - [2.2. 连接服务器](#sec22)
-    - [配对与凭据管理](#camera-pairing)
-  - [2.3. 设置页](#sec23)
-    - [分辨率偏好与实测尺寸](#resolution-preference)
-    - [上传状态与诊断](#upload-diagnostics)
-  - [2.4. 使用步骤](#sec24)
-
+  - [2.1. 启动与主界面](#sec21)
+  - [2.2. 连接 PC](#sec22)
+  - [2.3. 采集设置与诊断](#sec23)
+  - [2.4. 日常使用与后台运行](#sec24)
 - [3. 常见问题](#sec3)
-  - [网络质量与排查说明](#network-quality)
-
 - [4. 开发者文档](#sec4)
-  - [4.1. 实现框架](#sec41)
-  - [4.2. 开发 API 说明](#sec42)
-
+  - [4.1. 运行结构](#sec41)
+  - [4.2. 接口与兼容性](#sec42)
 - [5. 版本信息与项目说明](#sec5)
-  - [5.1 系统版本信息](#sec51)
-  - [5.2 连接要求](#sec52)
-  - [5.3 后续规划](#sec53)
-  - [5.4 使用与授权说明](#sec54)
+  - [5.1. 配套版本](#sec51)
+  - [5.2. 网络与凭据](#sec52)
+  - [5.3. 使用范围](#sec53)
+  - [5.4. 使用与授权说明](#sec54)
 
 ---
 
 <a id="sec1"></a>
 
-## 1. 项目介绍 [⌃](#top)
+## 1. 项目概览 [⌃](#top)
 
 <a id="sec11"></a>
 
-### 1.1. 定位 [⌃](#top)
+### 1.1. 工作方式 [⌃](#top)
 
-Sentinel 系统由 PC 端服务、Web Dashboard 与可选 AI 监测模块构成。CamFlow 作为移动端采集器，负责将手机摄像头实时画面以稳定、可控的速率上传至 PC 端服务，为后续的实时预览、录制与事件分析提供原始数据输入。
+手机和 PC 接入同一可信局域网即可使用。配对成功后，CamFlow 记住 PC 地址和设备凭据。每次新开拍摄都由你在手机上发起。已在后台运行时，重新打开应用会回到当前拍摄。
 
-项目实行**移动端输入，PC 端计算与管理**的分层设计：当前 CamFlow 版本在项目整体工程上主要负责摄像头采集、编码（JPEG）、网络上传、服务器发现/连接状态提示、运行模式开关（预览隐藏/停止采集）。其余功能如视频落盘、事件检测、AI 推理等由 PC 端承担。这样便于降低移动端复杂度与维护成本。
+多台设备可以分别配对。它们共用一路画面，PC 按最近收到的有效帧更新预览、录像和 AI 输入。建议一次只开启一台手机。
 
-CamFlow 与 PC 端服务器共同构成 Sentinel 系统：
-
-- Android 端：负责图像采集与上传  
-- PC 端：负责视频处理、录制、AI 分析与可视化展示  
-
-> 📘 关于完整系统架构与部署方式，请参阅：**[Sentinel 主系统说明](README.md)**
-
----
-
-<table>
-<tr>
-<td width="33%">
-
-#### 工程方向
-
-- 分布式视频数据采集架构设计  
-- 局域网手动配置与连接验证
-- 轻量级图像帧上传协议  
-- 客户端运行状态管理  
-
-</td>
-
-<td width="33%">
-
-#### 智能系统方向
-
-- AI 监控与后端分析管线整合  
-- 分层触发式视觉处理机制  
-- 移动端与多模态模型协作  
-- 实时视觉系统性能优化  
-
-</td>
-
-<td width="33%">
-
-#### 本项目可作为：
-
-- 工程实践项目示例
-- Android 摄像设备调用模板
-- 研究型视觉系统原型  
-- AI 视频分析前端数据输入模块
-
-</td>
-</tr>
-</table>
-
----
 <a id="sec12"></a>
 
-### 1.2. 功能概述 [⌃](#top)
+### 1.2. 功能概览 [⌃](#top)
 
-CamFlow 主要功能包括：
-
-1. **摄像头实时采集与发送**
-   - 使用 Android 摄像头采集画面；
-   - 将帧编码为 JPEG；
-   - 通过 HTTP 上传至 PC 端服务接口（`/upload`）。
-
-2. **服务器地址配置**
-   - PC 端 Dashboard 副标题旁和命令行启动信息均会显示 CamFlow 所需的 `IP:PORT`。
-   - 首次使用时手动输入并保存，以后启动会先测试已保存的地址。
-
-3. **连接测试与状态可视化**
-   - 提供连接状态（Status/Server）显示；
-   - 设置页提供 “Test connection” 用于快速验证服务器是否可达（通常对应 `/ping`）。
-
-4. **运行开关与可部署性增强**
-   - **Show debug info**：显示调试信息（用于现场部署快速判断是否连接、间隔参数等）；
-   - **Hide camera preview**：隐藏画面（黑屏）但继续上传，减少视觉暴露，辅助隐私/部署；
-   - **Stop camera**：停止采集与上传，用于省电或临时暂停输入。
-
----
+| 控件 | 用途 |
+|---|---|
+| **Start camera / Stop camera** | 开始或停止本机拍摄与上传。 |
+| **Switch camera** | 在前置和后置摄像头间切换，可在待机或采集过程中操作。 |
+| **Hide preview / Show preview** | 只控制手机预览，便于临时遮住本地画面。 |
+| **Background mode** | 允许切换应用、回桌面或息屏后继续采集。首次安装默认关闭。 |
+| **Settings** | 更换 PC、清除配对或调整采集参数。 |
+| **Show diagnostics** | 在画面下方展开运行数据，排查上传问题。 |
 
 <a id="sec13"></a>
 
-### 1.3. 安装方式 [⌃](#top)
+### 1.3. 安装与升级 [⌃](#top)
 
-Sentinel v1.1.7 搭配 CamFlow v1.1.2 使用。该 APK 也适用于 Sentinel v1.1.4 至 v1.1.6。旧版 CamFlow v1.1.0 和 v1.1.1 无法与启用认证的服务端配对。
+1. 先在 PC 上[启动 Sentinel](README_CN.md#sec41)。Windows x64 用户可下载 [Sentinel v1.1.8 目录包](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.8/Sentinel-v1.1.8-Windows-x64.zip)，按[Windows 部署步骤](README_CN.md#windows-install)操作。
+2. 在 Android 8.0 或更高版本的手机上下载 [CamFlow v1.2.0](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/camflow-v1.2.0/CamFlow-v1.2.0.apk)，也可以从仓库复制[配套 APK](PhoneCamSender/CamFlow-v1.2.0.apk)。打开 APK，仅对可信来源允许安装。
+3. 从 v1.1.2 升级时直接覆盖安装，保留原配对和三项画质参数。签名不匹配时请先检查安装包来源。卸载会移除本机凭据。
 
-#### 1.3.1. 普通用户安装（APK 安装包）
-> 适用于“使用者/部署者”。
-
-1. 使用仓库内的 `CamFlow-v1.1.2.apk`（debug-signed，build 9）。若从 GitHub 项目的 **Releases** 页面下载，请核对版本与兼容性说明；历史 APK 不兼容新版服务器。
-2. 安装并打开 CamFlow。
-3. 首次启动会请求摄像头权限，点击允许。
-
-#### 1.3.2. 开发/调试安装（Android Studio）
-> 适用于“开发者/维护者”。
-
-1. 使用 Android Studio 打开 CamFlow 工程；
-2. 连接手机并开启 USB 调试；
-3. Run 运行到设备。
+自行构建时，用 Android Studio 打开 [PhoneCamSender](PhoneCamSender/)，等待 Gradle 同步，选择设备后运行 app 模块。
 
 ---
 
@@ -159,168 +92,106 @@ Sentinel v1.1.7 搭配 CamFlow v1.1.2 使用。该 APK 也适用于 Sentinel v1.
 
 <a id="sec21"></a>
 
-### 2.1. 启动与界面 [⌃](#top)
-打开 CamFlow 后，进入主界面。若尚未连接服务器，通常显示为未连接状态（如图1）。
-<table align="center">
-  <tr>
-    <td align="center">
-      <img src="assets/app_main_page.jpg" width="250"><br>
-      <b>图 1 - 主界面（未连接状态）</b><br></td>
-  </tr>
-</table>
+### 2.1. 启动与主界面 [⌃](#top)
 
-#### 主界面字段解释：
+首次打开进入 **Pair with Sentinel**。已有有效本地凭据时进入 **Ready**。相机页从上到下依次显示设备名及地址、预览、镜头与显示控制、实测尺寸和上传速率、后台运行与诊断。界面随系统切换浅色与深色。
 
-| 字段 | 可能状态 | 语义解释 | 触发场景 |
-|------|---------------|--------------|--------------|
-| **Status** | Not connected | 尚未建立有效服务器连接 | 首次启动 / 未配置服务器 |
-|  | Connecting... | 正在尝试连接服务器 | 手动输入地址后 |
-|  | Connected | 已成功连接并通过可达性验证 | `/ping` 成功 |
-|  **Server**| Not connected | 当前无可用服务器地址 | 未配置 / 连接失败 |
-|  | xxx.xxx.xxx.xxx(:xxxx) | 已保存服务器 IP (端口) | 手动输入并连接成功 |
-| **Mode** | Normal | 正常采集并上传，显示预览 | 正常模式 |
-|  | Hidden Preview | 画面隐藏但仍上传 | 开启 Hide camera preview |
-|  | Stopped | 停止采集与上传 | 开启 Stop camera |
-| **Interval** | 120ms | 默认发送间隔 | 默认配置 |
-|  | >120ms | 较低帧率模式 | 调整发送间隔（开发选项） |
-
----
+开始采集后，底部的 **Stop camera** 始终可用。进入应用内的 **Settings** 可以继续采集。小屏或横屏时，上下滑动即可查看其余项目。
 
 <a id="sec22"></a>
 
-### 2.2. 连接服务器 [⌃](#top)
-
-#### 2.2.1. 手动输入
-
-首次启动 CamFlow 时，App 会提示输入 Sentinel 服务器地址。请先[启动 PC 端 Sentinel](README_CN.md#sec41)，然后填入 Dashboard 副标题旁标为 **CamFlow** 的地址。使用命令行启动时，终端也会显示该地址。
-
-提示框含义与输入规范：
-
-- **Enter Sentinel server address**
-  - 输入 PC 端标为 **CamFlow** 的地址。
-  - 输入服务器 IP（若非默认端口可附带输入）。
-  - 格式举例：
-    - `192.168.1.10`（默认端口将被自动补全，通常为 `8000`）
-    - `192.168.1.10:xxxx`（显式指定端口）
-
-- **Connect**
-  - 仅测试服务器可达性，不代表具有上传权限。若仍无画面，先确认[配对](#camera-pairing)有效、PC 端已开启 Ingest，再检查网络与端口。
-
----
+### 2.2. 连接 PC [⌃](#top)
 
 <a id="camera-pairing"></a>
 
-#### 2.2.2. 配对与凭据管理
+#### 2.2.1. 扫码或手动配对
 
-1. 请管理员在 PC Dashboard 登录并点击 **Add CamFlow**。
-2. 在手机 Settings 填写服务器地址、设备名及 8 位配对码。
-3. 点击 **Pair / Re-pair**，成功后再点击 **Save**。
-4. 管理员开启 **Ingest**，手机保持相机运行以进行上传。
+手机与电脑接入同一可信局域网。请使用自己 Dashboard 上显示的 **CamFlow** 地址。本文截图取自 Android 模拟器，预览沿用 [Sentinel 图 1](README_CN.md#top) 的实拍画面，地址与设备名仅作示例。
 
-配对码一次有效、5 分钟过期；生成新码会替换旧码。管理员令牌仅在 PC 使用，切勿填入手机。
+1. 在 Dashboard 展开 **Administrator**，点击 **Add CamFlow**。若出现 **QR address**，选择手机能访问的 PC 地址。切换地址会生成新码。只有最新的二维码和对应的 8 位配对码有效，5 分钟内可用一次。
+2. 手机点击 **Scan QR code**，允许使用摄像头，对准 PC 二维码。扫描在手机上完成，只填入地址和配对码。
+3. 手动配对时，在 **PC address** 输入 Dashboard 副标题旁的地址，例如 `192.168.1.10:8000`，再填写 **One-use code**。省略端口时默认使用 8000。使用 HTTPS 时请写明协议和端口。
+4. 核对地址，在 **Device name** 填写容易辨认的名称，例如 `Front door`。点击 **Pair with PC**，成功后自动保存并返回待机页。
 
-Android Keystore 加密保存上传凭据，绑定服务器地址并排除在备份之外。**Clear local credentials** 仅清除手机上的副本；要在服务器撤销凭据，管理员需在 Dashboard 点击 **Revoke**。更换服务器、清除凭据或被撤销后需要重新配对。
+手机显示 **Ready** 后，在 PC 点击 **Enable Ingest**，再在手机点击 **Start camera**。确认手机显示 **Streaming**，并在 PC 的 **Live View** 中看到画面更新。每次重启 Sentinel 服务后都要重新开启 Ingest。
 
-默认与隐私模式均要求手机配对。默认模式允许访客只读查看，隐私模式要求管理员登录后查看，见 [Dashboard 查看模式](README_CN.md#privacy-mode)。HTTP 认证不提供传输加密，请使用可信局域网或 HTTPS。多台已配对手机仍共享一路画面。
+> **Check connection** 只检查 PC 是否可达。配对码失效时可保留地址和名称，换用新码重试。二维码和配对码请勿公开，管理员令牌只在 PC 上使用。
 
----
+#### 2.2.2. 更换或移除连接
+
+- **Pair with another PC**　先确认停止当前采集，成功配对后替换旧连接。若失败，点击 **Back** 可返回原连接。
+- **Forget this PC**　停止采集并清除手机上的凭据。设备记录仍保留在 PC。
+- **Revoke**　管理员在 PC 撤销该设备的上传和状态上报权限。需要继续使用时重新配对。
 
 <a id="sec23"></a>
 
-### 2.3. 设置页 [⌃](#top)
-点击 **主界面右上角** 进入设置页，完成服务器配置、连接测试与运行开关设置。
-
-#### 2.3.1. 设置字段与控件
-
-| 字段 | 类型 | 格式 | 功能说明 |
-|------|------|---------------|----------|
-| Server address | 文本输入 | IPv4 或 IPv4:Port | 指定目标服务器地址，手动连接服务器 |
-| Device name | 文本输入 | 1–80 字符 | Dashboard 设备管理中显示的名称 |
-| Pairing code | 文本输入 | 8 位配对码 | 管理员生成的一次性代码 |
-| Upload image quality | 选择 | Low / Medium / High | JPEG 质量 35 / 55 / 75；数值越高，文件通常越大 |
-| Upload rate | 选择 | Low / Medium / High | 最小发送间隔 500 / 250 / 120 ms；实际成功帧率还取决于采集和上传耗时 |
-| Resolution preference | 选择 | Low / Medium / High | 采集尺寸偏好，不保证固定像素；见[分辨率显示](#resolution-preference) |
-
----
-
-| 按钮 | 触发 | 状态 | 功能说明 |
-|------|------|---------------|----------|
-| Test connection | 点击 | 成功 / 失败 | 向服务器发送可达性测试请求（如 `/ping`）|
-| Save | 点击 | 保存成功 | 使用当前服务器地址与设置 |
-| Pair / Re-pair | 点击 | 成功 / 失败 | 使用有效配对码获取设备凭据，成功后仍需点击 Save |
-| Clear local credentials | 点击 | 已清除本地凭据 | 不会撤销服务端凭据，见[配对说明](#camera-pairing) |
-
----
-
-| 开关 | 状态 | 系统行为 | 设计目的 |
-|----------|------|----------|----------|
-| Show debug info | ON / OFF | 在主界面显示信息 | 方便部署调试 |
-| Hide camera preview | ON / OFF | 隐藏摄像头画面但继续上传 | 关闭显示 / 减少干扰 |
-| Stop camera | ON / OFF | 停止画面采集与上传 | 降低功耗 / 临时暂停 |
-
->  Stop camera = `ON` 时，系统会自动启用 Hide preview，避免画面残留。
-
----
+### 2.3. 采集设置与诊断 [⌃](#top)
 
 <a id="resolution-preference"></a>
 
-#### 2.3.2. 分辨率偏好与实测图像尺寸
+#### 2.3.1. 选择采集档位
 
-Low / Medium / High 表达采集分辨率偏好，不代表固定输出尺寸。相机会选择设备支持的尺寸，不同档位也可能得到相同结果。例如 Debug 可以显示：
+进入 **Settings → Capture profile**，选择预设或分别修改三项参数，点击 **Apply settings**。新安装默认采用 **Balanced**。
 
-```text
-Resolution preference: Low
-Frame size: 480x480
-```
+| 档位 | Resolution preference | 上传间隔 | JPEG 质量 | 适用场景 |
+|---|---|---|---|---|
+| Battery saver | Low | 500 ms | 35 | 变化较少的画面 |
+| Balanced | Medium | 250 ms | 55 | 日常监看 |
+| High detail | High | 120 ms | 75 | 短时间观察细节，注意发热与网络占用 |
+| Custom | 自选 | 自选 | 自选 | 保留独立参数组合 |
 
-Frame size 来自当前相机裁剪区域，也是 JPEG 编码使用的尺寸，不代表服务器已经收到图像。上传忙碌时读数仍会更新；切换档位会清除旧尺寸，收到新帧后才重新显示。不进行固定尺寸缩放、拉伸、补边或额外裁剪。
+**Resolution preference** 只代表偏好。CameraX 根据设备支持的输出选择尺寸，不同档位可能得到相同结果。主界面显示当前实际图像尺寸。改变分辨率时相机会短暂重新配置，上传间隔和质量可在采集中调整。
 
 <a id="upload-diagnostics"></a>
 
-#### 2.3.3. 上传状态与诊断
+#### 2.3.2. 查看上传状态
 
-在设置页开启 **Show debug info**，返回摄像界面查看。
+主界面显示最近一次成功上传的时间，以及近 10 秒内 PC 确认接收的平均帧率。刚开始时按已运行时间计算。点击 **Show diagnostics** 展开详细数据。
 
-| 字段 / 结果 | 含义与处理 |
-| --- | --- |
-| `OK (200)` / `ok` | 上传已接受；观察成功次数是否持续增加 |
-| `401/403` | 需要配对、凭据无效或已撤销；获取新码重新配对 |
-| `503` | 请管理员开启 Ingest |
-| `failed` | 上传失败计数；结合状态及网络阶段判断 |
-| `dropped` | 上传名额忙碌时跳过的候选帧，不是网络丢包数 |
-| `Concurrency` | 最多两笔在途上传，不排队积压旧帧；可能乱序到达 |
-| `Encode` | JPEG 转换／压缩耗时 |
-| `Last completed` / `Active` | 已完成与活动请求的编号；比较耗时不能混用不同编号 |
-| `connecting` / `sending image` / `waiting response` | 客户端观察到的阶段，不代表已送达或已确认故障根因 |
-| `Server processing` | 响应头返回的服务端耗时；`unknown` 不等于 0 |
-
-连接超时为 3 秒，读／写超时各 4 秒，整笔请求上限为 5 秒；失败的旧帧不自动重放。这些限制用于约束等待，不能弥补不佳的网络连接质量。
-
-可用请求编号关联 PC 的 `log/server.log` 中的 `upload begin/end` 行。分享时只摘取相关行，不发送令牌、认证数据库或整份配置。若配对有效、Ingest 已开启仍出现超时，见[网络质量与排查说明](#network-quality)。
-
----
+| 字段 | 含义 |
+|---|---|
+| Accepted / Failed / Dropped | PC 已接收、请求失败、因并发占满或帧过旧而跳过的数量。 |
+| Encode / In flight | 最近一次 JPEG 编码耗时和正在处理的上传数。最多同时两笔，不积压旧帧。 |
+| ID / JPEG / Network | 请求编号、图像字节数、当前或最近一次请求的网络阶段和耗时。 |
+| Server processing | PC 回传的处理耗时。未收到回执时无法判断。 |
 
 <a id="sec24"></a>
 
-### 2.4. 使用步骤 [⌃](#top)
+### 2.4. 日常使用与后台运行 [⌃](#top)
 
-#### 2.4.1. 前置条件
-在使用 CamFlow 前，请确认以下条件成立：
+<a id="background-mode"></a>
 
-- **项目已本地部署**：已从github仓库克隆项目到本地；
-- **同一局域网**：手机与 PC 端服务器处于同一 Wi-Fi/LAN；
-- **PC 端服务已启动**：Sentinel PC 端服务对手机可达；
-- **端口与防火墙放行**：默认端口为 `8000`（以你的 PC 端实际配置为准），PC 防火墙允许手机访问。
+#### 2.4.1. 锁屏后继续上传
 
-#### 2.4.2. 部署流程
+<table>
+<tr>
+<td width="68%">
 
-1. 在 PC 启动 Sentinel，保存首次显示的管理员令牌，并在 Dashboard 找到 **CamFlow** 地址。
-2. 手机与 PC 连接同一可信局域网，在 App 填写该地址并测试连接。
-3. 管理员在 Dashboard 登录，点击 **Add CamFlow** 生成配对码。
-4. 在手机 Settings 填写设备名与配对码，点击 **Pair / Re-pair**，成功后点击 **Save**。
-5. 管理员点击 **Enable Ingest**，手机保持相机运行。
-6. 检查手机 `ok` 是否持续增长，以及 Dashboard 的 Live View 和 Last frame age 是否持续更新；仅显示 Connected 不代表上传成功。
-7. 若失败，按[上传诊断](#upload-diagnostics)检查配对、Ingest 和请求阶段，并检查[网络质量](#network-quality)。
+1. 在 PC 点击 **Enable Ingest**。手机保持解锁，选择前置或后置摄像头，点击 **Start camera** 并允许访问摄像头。
+2. 确认手机显示 **Streaming**，在 PC 的 **Live View** 查看实际构图。拍摄中切换镜头时画面会短暂停顿。
+3. 打开 **Background mode**，阅读提示并选择 **Allow**。若系统请求通知权限，请允许。以后会记住这个开关，开始拍摄仍需手动操作。
+4. 切换到其他应用，或按电源键让屏幕熄灭。在 PC 展开 [Administrator](README_CN.md#device-status) 查看手机状态与最近一帧时间。解锁后点通知可返回 CamFlow。
+5. 在通知栏点击 **Stop**，或返回应用点击 **Stop camera**。没有网络时也可以停止。PC 上的录像按[断流处理设置](README_CN.md#frame-freshness)收尾。
+
+</td>
+<td width="32%" align="center">
+<img src="assets/camflow-dark.png" width="95%" alt="深色界面中的后台运行开关">
+<br>
+<b>图 2 - 开启后台运行</b>
+</td>
+</tr>
+</table>
+
+#### 2.4.2. 隐藏预览和后台运行有什么区别？
+
+| 操作 | 手机画面 | 向 PC 发送图像 |
+|---|---|---|
+| Hide preview | 临时隐藏，点 Show preview 恢复 | 继续 |
+| 关闭后台运行后离开应用或锁屏 | 关闭 | 停止，返回后手动开始 |
+| 开启后台运行后离开应用或息屏 | 暂停绘制，返回后恢复 | 继续，通知栏可停止 |
+| Stop camera / Stop | 关闭 | 结束本次采集 |
+
+> 息屏时手机仍须开机。关机、强制停止、系统终止进程或重启后，请重新打开 CamFlow 并手动开始。省电策略、相机权限或其他应用占用摄像头均可能影响采集。应用不会主动锁屏。
 
 ---
 
@@ -331,86 +202,35 @@ Frame size 来自当前相机裁剪区域，也是 JPEG 编码使用的尺寸，
 <a id="known-issues"></a>
 <a id="network-quality"></a>
 
-**网络质量与排查说明：** 此前在 Sentinel v1.1.4／CamFlow v1.1.2 测试中出现的连接／响应超时及网页画面长时间不更新，已由维护者确认是测试环境 Wi-Fi 信号差所致，不再列为程序待修复问题。请确保手机与 PC 之间的可信局域网连接稳定。若出现类似现象，先检查信号与连接质量，再按[上传诊断](#upload-diagnostics)继续排查，不能仅凭超时判断原因。降低上传档位可以减轻负载，但不能代替稳定的网络连接。
+<a id="connection-check"></a>
 
+#### 扫码后提示 Cannot reach PC，如何排查？
 
-<details>
-<summary><strong>首次使用时应填写哪个地址？</strong></summary>
+1. 确认 Sentinel 服务已启动。核对手机上的 **PC address** 与 PC 当前 Wi-Fi 或有线网卡的局域网地址。若出现 **QR address**，选择与手机网络相通的地址后重新扫码。也可手动修改地址，保留未过期的配对码。
+2. 点击 **Check connection**，或在手机浏览器打开 `http://192.168.1.10:8000/ping`，将示例地址和端口替换成实际值。此步无需开启 Ingest。若超时，检查网络隔离、VPN 路由和防火墙对当前服务程序的入站规则。
+3. 返回 **OK** 后，核对设备名，点击 **Pair with PC**。若原来保存了其他连接，从 **Settings → Pair with another PC** 进入。PC 端生成新码后需使用最新的配对码。
 
-1. [启动 PC 端 Sentinel](README_CN.md#sec41)。
-2. 找到终端输出中的 `CamFlow: <PC_IP>:8000`。
-3. 将 `<PC_IP>:8000` 填入 App，然后点击 `Connect`；也可在设置页先点击 `Test connection`。
-4. 如果失败，在手机浏览器访问 `http://<PC_IP>:8000/ping`，并检查 PC 防火墙、同一 Wi-Fi 与 AP 隔离设置。
+#### 已经配对，为什么还没有画面？
 
-</details>
+先在 PC 展开 **Administrator** 查看设备。桌面版和直接运行 `server.py` 默认使用不同的[数据目录](README_CN.md#sec52)。当前列表里没有这台手机时，请切回原数据目录，或与当前服务重新配对。重启 PC 服务后要重新打开 **Ingest**。
 
----
+**Ready** 表示已保存连接。先点击 PC 的 **Enable Ingest** 和手机的 **Start camera**。出现 **Waiting for Ingest** 时，开启接收后等待自动检查或点 **Retry now**。只有 PC 接纳图像后才显示 **Streaming**。
 
-<details>
-<summary><strong>Test connection 失败（无法通过 /ping）</strong></summary>
+#### 为什么 PC 显示在线，画面却没有更新？
 
-- 设置页点击 Test connection 显示失败或无响应。
+手机状态与图像分开传输。对照 **Last seen** 和 **Last frame**。若前者持续更新、后者越来越久，请查看手机相机是否被占用，展开 **Show diagnostics** 查看上传状态。旧版手机没有电量与屏幕报告。
 
-**可能原因**
-1. 设置页的设置未更新
-2. 服务器地址填写错误（IP/端口）
-3. PC 端服务未运行或监听端口不同
-4. 防火墙阻止手机访问
-5. 手机未连接 Wi-Fi
+#### 连接中断后如何恢复？
 
-**排查步骤**
-1. 确认手机 Wi-Fi 与 PC 网络一致
-2. 在手机浏览器访问：`http://<PC_IP>:xxxx/ping`  
-   - 能访问：说明 TCP 可达，转用手动输入即可  
-   - 不能访问：检查防火墙/端口/网络隔离
+检查 Wi-Fi、PC 地址、端口与防火墙。**Reconnecting** 期间 CamFlow 逐步延长重试间隔，网络恢复后只发送新帧。接收关闭或持续无法恢复约 5 分钟时会结束会话。重新开始前请检查 **Ingest**。普通网络超时不会清除配对。
 
-**解决方案**
-- 点击右上角进入设置页内，更新设置一次；
-- 修正 IP/端口；
-- 在 PC 防火墙放行设定的 HTTP 端口（默认 TCP 8000）。
+#### 通知权限被拒绝或锁屏后停止了怎么办？
 
-</details>
+在系统的应用设置中允许 CamFlow 使用摄像头和发送通知，再回到相机页启用 **Background mode**。只允许前台使用时请保持应用可见、屏幕点亮。若系统仍中断采集，请检查设备的电池管理设置和相机访问开关。
 
----
+#### 提示重新配对时怎么办？
 
-<details>
-<summary><strong>CamFlow 显示已连接，但 Dashboard 无画面</strong></summary>
-
-- 手机端状态正常；
-- PC Dashboard 的 Live View 窗口不更新。
-
-**可能原因**
-1. 尚未完成设备配对、凭据已撤销，或隐私模式要求浏览器先以管理员登录
-2. PC Dashboard 未开启 ingest 功能（接收开关关闭）
-3. 上传接口路径或字段名不匹配（例如服务端期望字段名与客户端不一致）
-4. 上传成功但被服务端限流/丢弃（日志可见）
-5. 浏览器缓存/页面未刷新导致显示滞后
-
-**排查步骤**
-1. 在 PC 端查看是否收到 `/upload` 请求
-2. 刷新 Dashboard 页面，确认 ingest 开关状态
-3. 按[上传诊断](#upload-diagnostics)查看状态码和请求阶段，并检查[网络质量](#network-quality)；降低上传档位可以减轻负载，但不能代替稳定的网络连接
-
-**解决方案**
-- 若尚未配对或凭据已撤销，获取新配对码，点击 **Pair / Re-pair** 后 **Save**；
-- 确认开启 ingest 功能；
-- 对齐服务端接口契约（路径、字段名、端口）；
-- 调整发送间隔/分辨率/质量参数以适应网络与 PC 性能。
-
-</details>
-
----
-
-<details>
-<summary><strong>安装 APK 提示不安全/无法安装</strong></summary>
-
-- 系统提示“阻止安装未知来源应用”或“安装被拦截”。
-
-**解决方案**
-- 在系统设置中允许该来源安装；
-- 确认 APK 安装包是来自 GitHub 项目 Releases 而非第三方转发。
-
-</details>
+在 PC 查看设备是否被撤销。进入 **Add CamFlow** 生成新码并重新配对。若提示 **Check PC access**，先核对服务地址、访问权限与代理配置。
 
 ---
 
@@ -418,237 +238,36 @@ Frame size 来自当前相机裁剪区域，也是 JPEG 编码使用的尺寸，
 
 ## 4. 开发者文档 [⌃](#top)
 
-对于二次开发者，该部分给出 CamFlow 在 Sentinel 系统中的结构位置、数据流路径与对外契约（API/协议），以支持后续扩展。
-
----
-
 <a id="sec41"></a>
 
-### 4.1. 实现框架 [⌃](#top)
+### 4.1. 运行结构 [⌃](#top)
 
+```text
+CamFlow
+  CameraX → ImageAnalysis ┬→ Local preview
+                          └→ JPEG → POST /upload → Sentinel → Live View / Recorder / AI
+  Camera service → POST /api/camflow/status → Administrator
 ```
-CamFlow (Android App)
-│
-├─ [A] UI Layer（界面层）
-│   │
-│   ├─ Main Screen（主界面）
-│   │   ├─ Camera Preview（实时预览）
-│   │   ├─ Status Header
-│   │   │   ├─ Status ∈ {NotConnected, Connecting, Connected}
-│   │   │   ├─ Server（当前服务器地址）
-│   │   │   ├─ Mode ∈ {Normal}
-│   │   │   └─ Interval（发送间隔 ms）
-│   │   │
-│   │   └─ Connection Dialog
-│   │       └─ 首次启动 / 已保存地址失效 → 手动输入服务器地址
-│   │
-│   └─ Settings Screen（设置页）
-│       ├─ Server Address Input
-│       ├─ Test Connection（/ping 测试）
-│       ├─ Switches
-│       │   ├─ Show Debug Info
-│       │   ├─ Hide Camera Preview
-│       │   └─ Stop Camera
-│       └─ Save（保存配置）
-│
-├─ [B] Application State Layer（应用状态层）
-│   │
-│   ├─ Core State Variables
-│   │   ├─ connectionState
-│   │   ├─ serverUrl
-│   │   ├─ uploadIntervalMs
-│   │   └─ flags（debug / previewHidden / cameraStopped）
-│   │
-│   ├─ State Controller
-│   │   ├─ UI ↔ 状态绑定
-│   │   ├─ 状态驱动摄像头启动/停止
-│   │   └─ 状态驱动上传线程启动/停止
-│   │
-│   └─ Thread Model
-│       ├─ UI Thread
-│       ├─ Camera Callback Thread
-│       └─ Network Worker Thread
-│
-├─ [C] Camera Capture Pipeline（摄像头采集流水线）
-│   │
-│   ├─ Permission Management（CAMERA 权限）
-│   │
-│   ├─ Camera Provider（CameraX）
-│   │   ├─ Preview UseCase（显示画面）
-│   │   └─ ImageAnalysis UseCase（帧回调）
-│   │
-│   └─ Frame Dispatch Strategy
-│       ├─ 最新帧覆盖策略（避免堆积）
-│       └─ 丢帧机制（保障实时性）
-│
-├─ [D] Encoding & Upload Pipeline（编码与上传流水线）
-│   │
-│   ├─ Frame Encoder
-│   │   ├─ YUV → RGB/BGR 转换
-│   │   └─ JPEG 编码（quality 可调）
-│   │
-│   ├─ Rate Limiter
-│   │   └─ 基于 intervalMs 的节流机制
-│   │
-│   ├─ HTTP Uploader
-│   │   ├─ POST {serverUrl}/upload
-│   │   ├─ multipart/form-data
-│   │   └─ 响应处理（200 / 400 / 503）
-│   │
-│   └─ Error Handling
-│       ├─ 连接失败 → 切换为 Error 状态
-│       └─ UI 提示
-│
-├─ [E] Connectivity Layer（连通层）
-│   │
-│   ├─ Manual Address Input
-│   │   └─ 支持 IP 或 IP:Port 输入
-│   │
-│   └─ Connectivity Check
-│       └─ GET {serverUrl}/ping → 返回 "OK"
-│
-└─ [F] Persistence Layer（配置持久化）
-    │
-    ├─ SharedPreferences
-    │   ├─ 保存 serverUrl
-    │   ├─ 保存 switches 状态
-    │   └─ 保存 intervalMs
-    │
-    └─ App Startup Restore
-        ├─ 启动时恢复上次配置
-        └─ 自动尝试连接（规划）
- ``` 
 
----
+前台可见时由用户发起拍摄。相机服务管理会话、图像分析与上传。预览只在界面需要时显示。后台运行时使用 Android 相机类型前台服务，并提供持续通知。扫描二维码只在配对页面临时使用相机。
 
 <a id="sec42"></a>
 
-### 4.2. 开发 API 说明 [⌃](#top)
+### 4.2. 接口与兼容性 [⌃](#top)
 
-#### 4.2.1. 基础约定
+| 接口 | 用途 |
+|---|---|
+| `GET /ping` | 检查可达性，成功时返回 OK。 |
+| `GET /api/version` | 在 data 中声明 camflow_protocol 和 camflow_capabilities。 |
+| `POST /api/devices/pair` | 提交 code 和 name，取得本机的设备凭据。 |
+| `POST /api/camflow/status` | 设备认证。上报会话开始、运行、等待和停止，返回接收开关和建议间隔。 |
+| `POST /upload` | 设备认证。multipart 的 image 字段携带 JPEG，图像上限 8 MiB。 |
+| `GET /api/devices` | 管理员查看设备列表与运行状态。 |
+| `GET /api/status` · `GET /stream` | 按查看权限提供系统状态和 MJPEG 预览。设备摘要只对管理员返回。 |
 
-- **Base URL**：`http://<PC_IP>:<PORT>`
-- **默认端口**：由 PC 端启动参数决定（默认为 `8000`）
-- **传输协议**：HTTP（明文，推荐仅在局域网内使用）
-- **客户端上传字段名**：`image`
+手机发起配对和状态请求时携带 `X-Sentinel-Request: 1`。上传和上报使用设备的 `Authorization: Bearer` 凭据。协议 1 在上传时携带 `X-CamFlow-Session`、`X-CamFlow-Frame` 和请求编号 `X-CamFlow-Upload-ID`。同一设备的旧会话、重复帧或迟到帧无法覆盖新画面。
 
----
-
-#### 4.2.2. 健康检查接口：`GET /ping`
-
-- CamFlow Settings 页 “Test connection” 的可达性测试。
-- 用于区分“网络不可用”还是“代码功能不可用”。
-
-**请求**
-
-- Method：`GET`
-- Path：`/ping`
-- Body：无
-
-**响应格式**
-
-- Status：`200 OK`
-- Body：`OK`
-- 超时、连接错误、或非 200 状态码，均视为测试失败。
-
-**curl 示例**
-
-```bash
-curl -i "http://<PC_IP>:<PORT>/ping"
-```
----
-
-#### 4.2.3. 帧上传接口：`POST /upload`
-
-- CamFlow 以“单帧 JPEG”的方式持续向服务器上传图像数据。
-- 服务器端收到后会解码为图像帧并写入 `FrameBuffer`，供 `/stream` 与后续模块使用。
-
-**请求**
-
-- Method：`POST`
-- Path：`/upload`
-- Content-Type：`multipart/form-data`
-- Authorization：`Bearer <paired-device-token>`（CamFlow 配对后自动添加，切勿使用管理员令牌）
-
-| 字段名 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `image` | JPEG bytes | 是 | 单帧 JPEG；服务端读取后解码为图像帧。|
-
-> 必须同时提供 `image` 字段和有效的已配对设备凭据。凭据缺失或无效会返回 `401/403`；`/ping` 成功不代表具有上传权限。
-
-**响应格式**
-
-- Status：`200 OK`
-- Body：`OK`
-
-| HTTP 状态码 | Body/含义 | 常见原因 |
-|---:|---|---|
-| 503 | `ingest disabled` | PC Dashboard 未开启 ingest（接收开关关闭） |
-| 400 | `missing image` | 未带 `image` 字段（或字段名不匹配）|
-| 400 | `decode failed` | 图片字节无法解码为图像（数据损坏/非 JPEG/编码异常 |
-| 网络错误 | 超时/连接失败 | IP/端口错误、防火墙、Wi-Fi 不同网段 |
-
----
-
-**curl 示例**
-
-```bash
-curl -i -X POST "http://<PC_IP>:<PORT>/upload" \
-  -F "image=@frame.jpg;type=image/jpeg"
-```
-
----
-
-#### 4.2.4. 视频流接口：`GET /stream`
-
-> 注意：该接口主要由 Sentinel Dashboard 使用，通过 `<img src="/stream">` 显示实时画面。CamFlow 通常不主动调用该接口。
-
----
-
-**请求**
-
-- Method：`GET`
-- Path：`/stream`
-- Body：无
-
----
-
-**响应格式**
-
-- Content-Type：`multipart/x-mixed-replace; boundary=frame`
-- 数据形式：MJPEG 连续帧流
-
-**curl 示例**
-
-```bash
-curl -v "http://<PC_IP>:<PORT>/stream" \
--I "http://<PC_IP>:<PORT>/stream"
-```
-
----
-
-#### 4.2.5. 手动地址配置
-
-CamFlow 默认不进行 UDP 广播或局域网扫描。PC 端启动时会输出可直接填入 App 的地址：
-
-```text
-CamFlow:    192.168.1.10:8000    enter this address manually in the app
-```
-
-连接流程：
-
-```text
-运行 server.py
-    → 复制 `CamFlow:` 后的 IP:PORT
-    → 首次启动弹窗或设置页中填入
-    → GET /ping 测试连接
-    → 保存地址
-    → 使用管理员生成的配对码完成配对
-    → 管理员开启 Ingest
-    → POST /upload 上传图像
-```
-
-若 PC 的局域网 IP 变化，CamFlow 会在下次启动时发现已保存地址不可达，并重新提示手动输入。
+正常采集时约每 10 秒上报一次。PC 以接收时间分别判断状态与图像是否新鲜。状态报告超过 35 秒后不再显示旧电量和屏幕信息。画面过期阈值默认 5 秒，由管理员配置。
 
 ---
 
@@ -658,49 +277,30 @@ CamFlow:    192.168.1.10:8000    enter this address manually in the app
 
 <a id="sec51"></a>
 
-### 5.1. 系统版本信息 [⌃](#top)
+### 5.1. 配套版本 [⌃](#top)
 
-本系统由 PC 端服务器程序与 Android 端 CamFlow 应用组成，版本信息如下：
-- CamFlow（Android 源码）版本：v1.1.2
-- 仓库内安装包版本：v1.1.2（debug-signed）
-- 本文档版本：v1.1.2
-- 最后更新日期：2026-11-05
+- **CamFlow**　v1.2.0 · Android 8.0+
+- **Sentinel**　v1.1.8 · [Dashboard](README_CN.md#sec43)
+- **文档日期**　2026-12-22
 
----
+CamFlow v1.1.2 仍可向新版 PC 上传图像。新版 CamFlow 与 Sentinel v1.1.7 配合使用时可手动配对和上传图像。两端都更新后可使用扫码配对、完整设备状态和帧序检查。
 
 <a id="sec52"></a>
 
-### 5.2. 连接要求 [⌃](#top)
+### 5.2. 网络与凭据 [⌃](#top)
 
-- CamFlow 请求相机权限时，请允许使用相机。
-- 手机和 PC 连接到同一可信局域网。
-- 使用 Dashboard 副标题旁显示的地址。如果修改过 PC 服务端口，请在地址中带上该端口。
-- 需要传输加密时请使用 HTTPS。
-
----
+在可信局域网中使用默认 HTTP 连接。需要加密传输时请配置 HTTPS，并在手机手动填写完整的 HTTPS 地址。设备令牌通过 Android Keystore 保护并绑定到 PC 地址。请勿把令牌、二维码或未过期的配对码放进截图。
 
 <a id="sec53"></a>
 
-## 5.3. 后续规划 [⌃](#top)
+### 5.3. 使用范围 [⌃](#top)
 
-为提升系统完整性与可扩展性，可做的优化包括：
-
-- HTTPS 部署与进一步的访问控制（管理员认证和设备配对已实现）
-- WebSocket 长连接替代当前的 HTTP 轮询（降低延迟和损耗）
-- 自适应帧率/分辨率控制（根据网络情况动态调整 interval）
-- 后台运行模式（屏幕关闭仍持续上传）
-- 本地缓存队列（弱网缓冲）
-
----
+CamFlow 发送图像与本机运行状态。录像、截图和 AI 分析由 PC 管理。当前使用一路共享画面，不采集音频。
 
 <a id="sec54"></a>
 
-## 5.4. 使用与授权说明 [⌃](#top)
+### 5.4. 使用与授权说明 [⌃](#top)
 
-© 2026 Suzuran0y
+CamFlow 采用 MIT 许可证。请在获得授权的场所使用，尊重被拍摄人员的隐私，并妥善保管录像和截图。
 
-Sentinel 项目基于 MIT License 开源发布。
-
-本项目用于学习、研究与技术验证目的。请在使用前确保符合当地法律法规与场景授权要求。
-
-如需在现实生产环境或商业场景使用，请自行完善安全机制与性能优化。
+Copyright © 2026 Suzuran0y

@@ -1,567 +1,321 @@
 package com.example.phonecamsender
+
 import android.Manifest
-import android.content.Intent
+import android.content.*
 import android.content.pm.PackageManager
-import android.os.Bundle
-import android.os.SystemClock
-import android.util.Size
-import android.widget.TextView
-import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
-import androidx.camera.core.*
-import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.view.PreviewView
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
-import okhttp3.*
-import java.io.IOException
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicLong
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.RequestBody.Companion.toRequestBody
-import android.widget.ImageButton
+import android.net.Uri
+import android.os.*
+import android.provider.Settings
 import android.view.View
+import android.widget.*
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.isVisible
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
-    private lateinit var blackScreen: View
-    private lateinit var previewView: PreviewView
-    private lateinit var statusText: TextView
-    private val cameraExecutor = Executors.newSingleThreadExecutor()
-    private val okHttp = OkHttpClient.Builder()
-        .followRedirects(false)
-        .followSslRedirects(false)
-        .connectTimeout(5, TimeUnit.SECONDS)
-        .writeTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(10, TimeUnit.SECONDS)
-        .build()
     private val prefs by lazy { getSharedPreferences("phonecam", MODE_PRIVATE) }
-    private val uploadHttp = UploadHttp.client()
-    private val activeUploads = ConcurrentHashMap<Call, UploadTrace>()
-    private val uploadSlots = UploadSlots(2)
-    @Volatile private var uploadsStopped = false
-    private data class UploadResult(val status: String, val latencyMs: Long, val trace: UploadTrace?)
-    @Volatile private var lastUpload = UploadResult("Not started", 0, null)
-    @Volatile private var lastEncodeMs = 0L
-    private val resolutionStatus = ResolutionStatus()
-    @Volatile
-    private var baseUrl: String? = null
-    private var lastSentTs = 0L
-    private var lastSuccessPersisted = 0L
-    private val uploadSuccessCount = AtomicLong(0)
-    private val uploadFailureCount = AtomicLong(0)
-    private val uploadDroppedCount = AtomicLong(0)
+    private val main = Handler(Looper.getMainLooper())
+    private lateinit var options: SettingsPanel
+    private lateinit var pair: PairPanel
+    private lateinit var preview: ImageView
+    private lateinit var mode: MaterialSwitch
+    private var service: CameraService? = null
+    private var bound = false
+    private var visible = false
+    private var hidden = false
+    private var diagnostics = false
+    private var page = R.id.home
+    private var scanningPermission = false
+    private var paired = false
+    private var previous: StreamSession? = null
+    private var pendingStart = false
+    private val server get() = prefs.getString("baseUrl", "").orEmpty()
+    private val connectionName get() = "${prefs.getString("deviceName", Build.MODEL)} · $server"
+    private fun label(id: Int) = findViewById<TextView>(id)
+    private fun click(id: Int, action: () -> Unit) = findViewById<View>(id).setOnClickListener { action(); render() }
+    private fun granted(permission: String) = ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
-    @Volatile
-    private var lastCameraError = ""
-
-    private var lastAppliedResolutionLabel: String? = null
-
-// ===== Debug / Power control state =====
-    private var dbgEnabledFlag = false
-    @Volatile private var powerSaveFlag = false
-    // ===== CameraX provider control =====
-    private var camProviderRef: ProcessCameraProvider? = null
-    private val cameraStart = CameraStartGuard()
-    // ===== Debug UI updater =====
-    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    private val debugUpdater = object : Runnable {
-        override fun run() {
-            if (dbgEnabledFlag) {
-                overlayText.text = generateDebugText()
-                overlayText.visibility = android.view.View.VISIBLE
-                mainHandler.postDelayed(this, 500)
-            } else {
-                overlayText.visibility = android.view.View.GONE
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName, binder: IBinder) {
+            if (!visible) return
+            service = (binder as CameraService.LocalBinder).service
+            if (prefs.getBoolean("backgroundMode", false) && !service!!.notificationsAvailable()) {
+                service!!.background(false)
+                toast("Notifications disabled · Foreground only")
             }
+            if (pendingStart) begin()
+            render()
         }
+        override fun onServiceDisconnected(name: ComponentName) { service = null; render() }
     }
+
+    private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (!ok) permissionHelp("Camera access is required to scan or stream. You can still enter a code manually.")
+        else if (scanningPermission && page == R.id.pairing && visible) pair.beginScan()
+        else if (!scanningPermission && page == R.id.home && visible) begin()
+    }
+    private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok && visible) enableBackground()
+        else permissionHelp("Allow CamFlow notifications to use Background mode and its Stop button.")
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        overlayText = findViewById(R.id.overlayText)
-        previewView = findViewById(R.id.previewView)
-        statusText = findViewById(R.id.statusText)
-        blackScreen = findViewById(R.id.blackScreen)
-
-        setStatus("Status: Connecting...")
-        findViewById<ImageButton>(R.id.btnSettings).setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
+            val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or
+                WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
+            view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+            insets
         }
-        connectAndStart()
-    }
-    override fun onResume() {
-        super.onResume()
-        applySettingsFromPrefs()
-    }
-    private fun applySettingsFromPrefs() {
-        baseUrl = prefs.getString("baseUrl", null)
-        dbgEnabledFlag = prefs.getBoolean("showDebug", false)
-
-        val hidePreviewFlag = prefs.getBoolean("hidePreview", false)
-        val stopCameraFlag = prefs.getBoolean("stopCamera", false)
-        val currentResolutionLabel = getResolutionLabel()
-        val resolutionChanged = currentResolutionLabel != lastAppliedResolutionLabel
-
-        powerSaveFlag = stopCameraFlag
-        mainHandler.removeCallbacks(debugUpdater)
-        mainHandler.post(debugUpdater)
-
-        if (stopCameraFlag) {
-            stopCameraEngine()
-            previewView.visibility = View.GONE
-            blackScreen.visibility = View.VISIBLE
-            setStatus("Status: Camera stopped")
-            lastAppliedResolutionLabel = currentResolutionLabel
-            return
+        if (!prefs.contains("profileInitialized")) {
+            StreamSettings.load(prefs).save(prefs)
+            prefs.edit().putBoolean("profileInitialized", true).apply()
         }
+        diagnostics = prefs.getBoolean("showDebug", false)
+        options = SettingsPanel(this, prefs)
+        pair = PairPanel(this, prefs) {
+            paired = true
+            service?.paired()
+            show(R.id.home)
+            toast("Paired with Sentinel")
+        }
+        preview = findViewById(R.id.preview)
+        val card = findViewById<View>(R.id.cameraCard)
+        val height = (resources.configuration.screenHeightDp * 0.34f).coerceIn(150f, 360f)
+        card.layoutParams = card.layoutParams.apply { this.height = (height * resources.displayMetrics.density).toInt() }
+        mode = findViewById(R.id.backgroundMode)
+        click(R.id.backgroundMode) {
+            if (mode.isChecked) {
+                mode.isChecked = false
+                MaterialAlertDialogBuilder(this).setTitle("Allow background capture?")
+                    .setMessage("After you start the camera, it can keep sending images when you switch apps or turn the screen off. Stop from CamFlow or its notification. This choice is remembered.")
+                    .setNegativeButton("Cancel", null).setPositiveButton("Allow") { _, _ ->
+                        if (Build.VERSION.SDK_INT >= 33 && !granted(Manifest.permission.POST_NOTIFICATIONS))
+                            notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        else enableBackground()
+                    }.show()
+            } else service?.background(false)
+        }
+        click(R.id.primary) {
+            when {
+                page == R.id.pairing -> pair.connect(false)
+                service?.session != null -> service?.stop()
+                else -> requestCamera(false)
+            }
+        }
+        click(R.id.settings) { if (page == R.id.home) show(R.id.options) else back() }
+        click(R.id.hidePreview) { hidden = !hidden }
+        click(R.id.switchCamera) {
+            val values = StreamSettings.load(prefs)
+            service?.configure(values.copy(front = !values.front))
+        }
+        click(R.id.diagnostics) {
+            diagnostics = !diagnostics
+            prefs.edit().putBoolean("showDebug", diagnostics).apply()
+        }
+        click(R.id.retry) { service?.session?.retryNow() }
+        click(R.id.applyOptions) {
+            if (service?.configure(options.values()) == true) toast("Capture settings applied")
+            show(R.id.home)
+        }
+        click(R.id.changePC) {
+            if (service?.session == null) show(R.id.pairing)
+            else confirm("Stop the camera and pair with another PC?", "The current pairing stays available until a new one succeeds.") {
+                service?.stop()
+                show(R.id.pairing)
+            }
+        }
+        click(R.id.forget) {
+            confirm("Stop and forget this PC?", "This removes the credential from this phone. Use Revoke on the PC to remove the device there.") {
+                service?.stop()
+                DeviceCredentials.clear(this)
+                prefs.edit().remove("baseUrl").remove("serverInput").remove("lastUploadSuccess").apply()
+                paired = false
+                show(R.id.pairing)
+            }
+        }
+        click(R.id.scan) { if (pair.scanning) pair.endScan() else requestCamera(true) }
+        click(R.id.ping) { pair.connect(true) }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = back()
+        })
+        paired = DeviceCredentials.tokenFor(this, server) != null
+        val home = if (paired) R.id.home else R.id.pairing
+        show(savedInstanceState?.getInt("page", home) ?: home)
+    }
 
-        if (!cameraStart.running || resolutionChanged) {
-            if (!hasCameraPermission()) {
-                setStatus("Status: Camera permission required")
-                lastAppliedResolutionLabel = currentResolutionLabel
+    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+
+    private fun confirm(title: String, explanation: String, action: () -> Unit) {
+        MaterialAlertDialogBuilder(this).setTitle(title).setMessage(explanation)
+            .setNegativeButton("Cancel", null).setPositiveButton("Continue") { _, _ -> action() }.show()
+    }
+
+    private fun permissionHelp(message: String) {
+        MaterialAlertDialogBuilder(this).setTitle("Check permissions").setMessage(message)
+            .setNegativeButton("Cancel", null).setPositiveButton("App settings") { _, _ ->
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            }.show()
+    }
+
+    private fun requestCamera(scan: Boolean) {
+        scanningPermission = scan
+        if (!granted(Manifest.permission.CAMERA)) cameraPermission.launch(Manifest.permission.CAMERA)
+        else if (scan) pair.beginScan() else begin()
+    }
+
+    private fun begin() {
+        if (!visible || !paired) return
+        pendingStart = service == null
+        val key = DeviceCredentials.tokenFor(this, server)
+        if (key == null) { paired = false; show(R.id.pairing); return }
+        service?.start(server, key)
+        render()
+    }
+
+    private fun enableBackground() {
+        if (service?.background(true) != true) permissionHelp("Enable camera session notifications to use Background mode.")
+        render()
+    }
+
+    private fun back() {
+        when {
+            page == R.id.pairing && pair.scanning -> pair.endScan()
+            page != R.id.home && paired -> show(R.id.home)
+            else -> finish()
+        }
+    }
+
+    private fun show(id: Int) {
+        if (page == R.id.pairing) pair.close()
+        page = id
+        listOf(R.id.home, R.id.options, R.id.pairing).forEach { findViewById<View>(it).isVisible = it == page }
+        label(R.id.titleBar).text = if (page == R.id.options) "Settings" else "CamFlow"
+        label(R.id.settings).isVisible = paired
+        label(R.id.settings).text = if (page == R.id.home) "Settings" else "Back"
+        if (id == R.id.pairing) pair.open()
+        if (id == R.id.options) options.open(connectionName)
+        findViewById<ScrollView>(R.id.scroll).scrollTo(0, 0)
+        WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.ime())
+        render()
+    }
+
+    private fun render() {
+        val camera = service
+        val stream = camera?.session
+        if (previous !== stream) {
+            hidden = false
+            previous = stream
+            if (stream == null && paired && DeviceCredentials.tokenFor(this, server) == null) {
+                paired = false
+                toast("Access revoked · Pair again")
+                show(R.id.pairing)
                 return
             }
-            if (resolutionChanged) stopCameraEngine()
-            startCamera()
-            lastAppliedResolutionLabel = currentResolutionLabel
         }
-
-        if (hidePreviewFlag) {
-            // Keep the CameraX preview surface alive; the opaque overlay hides it.
-            previewView.visibility = View.VISIBLE
-            blackScreen.visibility = View.VISIBLE
-            setStatus("Status: Preview hidden")
-        } else {
-            previewView.visibility = View.VISIBLE
-            blackScreen.visibility = View.GONE
-
-            val url = baseUrl
-            if (url == null) setStatus("Status: Not connected")
-            else setStatus("Status: Connected ${NetworkDiscover.baseUrlToInput(url)}")
-        }
-    }
-
-    // ==========================
-    // Connection process
-    // ==========================
-    private fun connectAndStart() {
-        val savedBaseUrl = prefs.getString("baseUrl", null)
-
-        if (!savedBaseUrl.isNullOrBlank()) {
-            setStatus("Status: Testing saved connection...")
-            verifyPing(savedBaseUrl) { ok ->
-                if (ok) {
-                    onServerReady(savedBaseUrl)
-                } else {
-                    setStatus("Status: Saved server unavailable")
-                    showManualInputDialog()
-                }
+        val active = stream != null
+        val showPreview = visible && active && page == R.id.home && !hidden
+        camera?.attach(if (showPreview) preview else null, preview.display?.rotation ?: 0)
+        if (!showPreview && preview.drawable != null) preview.setImageDrawable(null)
+        label(R.id.primary).apply {
+            isVisible = page != R.id.options || active
+            isEnabled = if (page == R.id.pairing) !pair.busy && !pair.scanning else camera != null
+            text = when {
+                page == R.id.pairing -> "Pair with PC"
+                active -> "Stop camera"
+                else -> "Start camera"
             }
-        } else {
-            setStatus("Status: Server address required")
-            showManualInputDialog()
+            backgroundTintList = android.content.res.ColorStateList.valueOf(
+                com.google.android.material.color.MaterialColors.getColor(this,
+                    if (active) com.google.android.material.R.attr.colorError else com.google.android.material.R.attr.colorPrimary))
         }
-    }
-
-    private fun onServerReady(url: String) {
-        baseUrl = url
-        prefs.edit().putString("baseUrl", url).apply()
-
-        runOnUiThread {
-            setStatus("Status: Connected ${NetworkDiscover.baseUrlToInput(url)}")
-            Toast.makeText(this, "Connected", Toast.LENGTH_SHORT).show()
-
-            if (hasCameraPermission()) {
-                startCamera()
-            } else {
-                ActivityCompat.requestPermissions(
-                    this,
-                    arrayOf(Manifest.permission.CAMERA),
-                    1001
-                )
+        if (page != R.id.home) return
+        val values = stream?.settings ?: StreamSettings.load(prefs)
+        val lens = if (values.front) "Front" else "Rear"
+        val profile = StreamSettings.profiles[values.profile]
+        label(R.id.connection).text = connectionName
+        label(R.id.state).text = stream?.state ?: camera?.message ?: "Ready"
+        label(R.id.warning).apply {
+            text = camera?.warning?.takeIf { it.isNotBlank() }
+                ?: if (stream?.legacy == true) "Legacy PC · Phone status unavailable" else ""
+            isVisible = text.isNotEmpty()
+        }
+        label(R.id.retry).isVisible = stream?.state?.startsWith("Waiting for Ingest") == true
+        label(R.id.hidePreview).apply { isEnabled = active; text = if (hidden) "Show preview" else "Hide preview" }
+        label(R.id.switchCamera).isEnabled = camera != null
+        label(R.id.placeholder).apply {
+            isVisible = !showPreview || stream?.state?.startsWith("Waiting for Ingest") == true && stream.lastAck == null
+            text = when {
+                !active -> "$lens camera\nTap Start camera to begin"
+                hidden -> "Preview hidden\nCamera session active"
+                else -> "Waiting for Ingest"
             }
         }
-    }
-
-    // ==========================
-    // Manual input pop-up window
-    // ==========================
-
-    private fun showManualInputDialog() {
-        runOnUiThread {
-            val input = android.widget.EditText(this)
-            input.hint = "e.g. 192.168.1.10:8000"
-            input.setText(prefs.getString("serverInput", "") ?: "")
-
-            androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("Enter Sentinel server address")
-                .setMessage("Run server.py on the PC, then enter the CamFlow address shown in its startup output.")
-                .setView(input)
-                .setCancelable(false)
-                .setPositiveButton("Connect") { _, _ ->
-                    val text = input.text.toString().trim()
-                    val normalized = NetworkDiscover.inputToBaseUrlOrNull(text)
-
-                    if (normalized == null) {
-                        Toast.makeText(
-                            this,
-                            "Invalid format. Please enter IP or IP:port.",
-                            Toast.LENGTH_LONG
-                        ).show()
-                        showManualInputDialog()
-                        return@setPositiveButton
-                    }
-
-                    verifyPing(normalized) { ok ->
-                        if (ok) {
-                            prefs.edit()
-                                .putString("serverInput", text)
-                                .putString("baseUrl", normalized)
-                                .apply()
-
-                            onServerReady(normalized)
-                        } else {
-                            setStatus("Status: Connection failed")
-                            Toast.makeText(
-                                this,
-                                "Still failed. Make sure your phone and PC are on the same network.",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        }
-                    }
-                }
-                .show()
+        val summary = stream?.resolution?.summary(values.resolution)
+        val last = prefs.getLong("lastUploadSuccess", 0)
+        val recent = stream?.lastAck?.let { "Last upload ${(SystemClock.elapsedRealtime() - it) / 1000}s ago" }
+            ?: if (last == 0L) "No confirmed uploads yet" else "Last upload " + DateFormat.getDateTimeInstance(
+                DateFormat.SHORT, DateFormat.SHORT).format(Date(last))
+        val measured = if (stream != null) " · ${summary?.substringAfter("Frame size: ")} · ${String.format(Locale.US, "%.1f", stream.fps)} fps" else ""
+        label(R.id.metrics).text = "$lens · $profile$measured\n$recent"
+        mode.isChecked = prefs.getBoolean("backgroundMode", false)
+        mode.isEnabled = camera != null
+        label(R.id.backgroundHint).text = if (mode.isChecked) "Keeps sending when you switch apps or lock the screen. Stop here or from the notification."
+            else "Leaving CamFlow or locking the screen stops the camera."
+        label(R.id.diagnostics).text = if (diagnostics) "Hide diagnostics" else "Show diagnostics"
+        label(R.id.debug).apply {
+            isVisible = diagnostics
+            if (diagnostics) text = "CamFlow ${BuildConfig.VERSION_NAME} · Build ${BuildConfig.VERSION_CODE}\n" +
+                (summary ?: "Resolution preference: ${values.resolution}") +
+                "\nInterval ${values.intervalMs} ms · JPEG ${values.jpegQuality}\n" + stream?.diagnostics.orEmpty()
         }
     }
 
-    // ==========================
-    // Network testing
-    // ==========================
+    private val tick = object : Runnable {
+        override fun run() { render(); main.postDelayed(this, 500) }
+    }
 
-    private fun verifyPing(url: String, callback: (Boolean) -> Unit) {
-        val request = try {
-            Request.Builder()
-                .url("${url.removeSuffix("/")}/ping")
-                .get()
-                .build()
-        } catch (_: IllegalArgumentException) {
-            callback(false)
-            return
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("page", page)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        visible = true
+        bound = bindService(Intent(this, CameraService::class.java), connection, BIND_AUTO_CREATE)
+        main.post(tick)
+    }
+
+    override fun onStop() {
+        visible = false
+        pendingStart = false
+        main.removeCallbacks(tick)
+        pair.endScan()
+        service?.let {
+            it.attach(null)
+            if (!isChangingConfigurations && it.session?.background == false) it.stop()
         }
-
-        okHttp.newCall(request).enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) {
-                callback(false)
-            }
-            override fun onResponse(call: Call, response: Response) {
-                response.use {
-                    callback(it.isSuccessful)
-                }
-            }
-        })
+        hidden = false
+        service = null
+        if (bound) unbindService(connection)
+        bound = false
+        super.onStop()
     }
 
-    // ==========================
-    // Camera
-    // ==========================
-
-    private fun hasCameraPermission(): Boolean =
-        ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.CAMERA
-        ) == PackageManager.PERMISSION_GRANTED
-
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-
-        if (requestCode == 1001) {
-            val granted = grantResults.isNotEmpty() &&
-                    grantResults[0] == PackageManager.PERMISSION_GRANTED
-            if (granted) {
-                startCamera()
-            } else {
-                Toast.makeText(this, "Camera permission denied", Toast.LENGTH_LONG).show()
-            }
-        }
-    }
-
-    private fun startCamera() {
-        if (isDestroyed || isFinishing || prefs.getBoolean("stopCamera", false)) return
-        val ticket = cameraStart.begin() ?: return
-        val resolutionTicket = resolutionStatus.start(getResolutionLabel())
-        val cameraProviderFuture = ProcessCameraProvider.getInstance(this)
-
-        cameraProviderFuture.addListener({
-            if (!cameraStart.isCurrent(ticket) || isDestroyed || isFinishing) return@addListener
-            try {
-                val cameraProvider = cameraProviderFuture.get()
-                camProviderRef = cameraProvider
-
-                val preview = Preview.Builder().build().also {
-                    it.setSurfaceProvider(previewView.surfaceProvider)
-                }
-
-                val analysis = ImageAnalysis.Builder()
-                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                    .setTargetResolution(getTargetResolutionSize())
-                    .build()
-
-                analysis.setAnalyzer(cameraExecutor) { imageProxy ->
-
-                    resolutionStatus.record(resolutionTicket, imageProxy.cropRect.width(), imageProxy.cropRect.height())
-
-                    if (powerSaveFlag) {
-                        imageProxy.close()
-                        return@setAnalyzer
-                    }
-
-                    try {
-                        val now = SystemClock.elapsedRealtime()
-                        val uploadIntervalMs = getUploadIntervalMs()
-
-                        if (now - lastSentTs >= uploadIntervalMs) {
-                            lastSentTs = now
-                            // Check before YUV conversion/JPEG compression, not after doing wasted work.
-                            val slot = uploadSlots.tryAcquire()
-                            if (slot == null) {
-                                uploadDroppedCount.incrementAndGet()
-                                return@setAnalyzer
-                            }
-                            try {
-                                val jpegQuality = getImageQualityValue()
-                                val encodeStarted = SystemClock.elapsedRealtime()
-                                val jpeg = ImageUtil.yuvToJpeg(imageProxy, jpegQuality)
-                                lastEncodeMs = SystemClock.elapsedRealtime() - encodeStarted
-                                uploadFrame(jpeg, slot)
-                            } catch (e: Exception) {
-                                slot.close()
-                                throw e
-                            }
-                        }
-                    } catch (e: Exception) {
-                        lastCameraError = e.javaClass.simpleName
-                    } finally {
-                        imageProxy.close()
-                    }
-                }
-
-                cameraProvider.unbindAll()
-                cameraProvider.bindToLifecycle(
-                    this,
-                    CameraSelector.DEFAULT_BACK_CAMERA,
-                    preview,
-                    analysis
-                )
-
-                cameraStart.complete(ticket, true)
-                lastCameraError = ""
-                val url = baseUrl
-                if (url != null) {
-                    setStatus("Status: Connected ${NetworkDiscover.baseUrlToInput(url)}")
-                } else {
-                    setStatus("Status: Not connected")
-                }
-            } catch (e: Exception) {
-                cameraStart.complete(ticket, false)
-                resolutionStatus.stop()
-                lastCameraError = e.javaClass.simpleName
-                setStatus("Status: Camera unavailable")
-            }
-
-        }, ContextCompat.getMainExecutor(this))
-    }
-
-    private fun uploadFrame(jpegBytes: ByteArray, slot: UploadSlots.Lease) {
-        val url = baseUrl
-        if (url == null || uploadsStopped) { slot.close(); return }
-        val token = DeviceCredentials.tokenFor(applicationContext, url)
-        if (token == null) {
-            lastUpload = UploadResult("Pairing required — open Settings", 0, null)
-            setStatus("Status: Pairing required — open Settings")
-            slot.close()
-            return
-        }
-
-        val trace = UploadTrace(jpegBytes.size)
-        val uploadUrl = "${url.removeSuffix("/")}/upload"
-
-        val body = MultipartBody.Builder()
-            .setType(MultipartBody.FORM)
-            .addFormDataPart(
-                "image",
-                "frame.jpg",
-                jpegBytes.toRequestBody("image/jpeg".toMediaType())
-            )
-            .build()
-
-        val request = try {
-            Request.Builder()
-                .url(uploadUrl)
-                .header("Authorization", "Bearer $token")
-                .header("X-CamFlow-Upload-ID", trace.id)
-                .tag(UploadTrace::class.java, trace)
-                .post(body)
-                .build()
-        } catch (_: IllegalArgumentException) {
-            uploadFailureCount.incrementAndGet()
-            lastUpload = UploadResult("Invalid server URL", 0, null)
-            slot.close()
-            return
-        }
-
-        val uploadCall = uploadHttp.newCall(request)
-        activeUploads[uploadCall] = trace
-        // Covers destruction between reserving a slot and registering the call.
-        if (uploadsStopped) uploadCall.cancel()
-        try {
-            uploadCall.enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    uploadFailureCount.incrementAndGet()
-                    lastUpload = UploadResult("Failed: ${e.javaClass.simpleName}", trace.elapsedMs(), trace)
-                    activeUploads.remove(call)
-                    slot.close()
-                }
-
-                override fun onResponse(call: Call, response: Response) {
-                    try {
-                        if (response.isSuccessful) {
-                            uploadSuccessCount.incrementAndGet()
-                            lastUpload = UploadResult("OK (${response.code})", trace.elapsedMs(), trace)
-                            persistUploadSuccess()
-                        } else {
-                            uploadFailureCount.incrementAndGet()
-                            val status = when (response.code) {
-                                401, 403 -> "Pairing revoked or invalid — pair again in Settings"
-                                503 -> "Ingest disabled — ask administrator to enable it"
-                                else -> "HTTP ${response.code}"
-                            }
-                            lastUpload = UploadResult(status, trace.elapsedMs(), trace)
-                            if (response.code == 401 || response.code == 403) {
-                                DeviceCredentials.clearIfCurrent(applicationContext, url, token)
-                                setStatus("Status: Pairing required — open Settings")
-                            }
-                        }
-                    } finally {
-                        try { response.close() } finally {
-                            activeUploads.remove(call)
-                            slot.close()
-                        }
-                    }
-                }
-            })
-        } catch (e: Exception) {
-            activeUploads.remove(uploadCall)
-            slot.close()
-            throw e
-        }
-    }
-
-    @Synchronized private fun persistUploadSuccess() {
-        val now = System.currentTimeMillis()
-        if (now - lastSuccessPersisted >= 10000) {
-            lastSuccessPersisted = now
-            prefs.edit().putLong("lastUploadSuccess", now).apply()
-        }
-    }
-
-    private lateinit var overlayText: TextView
-
-    private fun setStatus(text: String) {
-        runOnUiThread { statusText.text = text }
-    }
-    private fun stopCameraEngine() {
-        cameraStart.stop()
-        resolutionStatus.stop()
-        camProviderRef?.unbindAll()
-    }
-    override fun onPause() {
-        super.onPause()
-        mainHandler.removeCallbacks(debugUpdater)
-    }
     override fun onDestroy() {
+        pair.destroy()
         super.onDestroy()
-        mainHandler.removeCallbacks(debugUpdater)
-        stopCameraEngine()
-        uploadsStopped = true
-        uploadSlots.stopAccepting()
-        activeUploads.keys.forEach { it.cancel() }
-        cameraExecutor.shutdown()
     }
-    private fun generateDebugText(): String {
-        val url = baseUrl?.let { NetworkDiscover.baseUrlToInput(it) } ?: "Not connected"
-        val hidePreviewFlag = prefs.getBoolean("hidePreview", false)
-        val stopCameraFlag = prefs.getBoolean("stopCamera", false)
-
-        val qualityLabel = getImageQualityLabel()
-        val qualityValue = getImageQualityValue()
-
-        val uploadRateLabel = getUploadRateLabel()
-        val uploadIntervalMs = getUploadIntervalMs()
-
-        val resolutionText = resolutionStatus.summary(getResolutionLabel())
-
-        val mode = when {
-            stopCameraFlag -> "Camera stopped"
-            hidePreviewFlag -> "Preview hidden"
-            else -> "Normal"
-        }
-
-        val cameraErrorText = if (lastCameraError.isBlank()) "none" else lastCameraError
-        val completed = lastUpload
-        val active = activeUploads.values.toList().sortedBy { it.id }
-        return "CamFlow ${BuildConfig.VERSION_NAME} build ${BuildConfig.VERSION_CODE}\n" +
-                "Server: $url\nMode: $mode\n$resolutionText\n" +
-                "Upload rate: $uploadRateLabel (${uploadIntervalMs}ms)\n" +
-                "Quality: $qualityLabel ($qualityValue)\n" +
-                "Upload status: ${completed.status} (${completed.latencyMs}ms)\n" +
-                "Concurrency: ${uploadSlots.count()}/${uploadSlots.limit} (no queue)\n" +
-                "Encode: ${lastEncodeMs}ms | limit: ${UploadHttp.CALL_TIMEOUT_MS}ms\n" +
-                (completed.trace?.let { "Last completed — ${it.summary()}\n" } ?: "") +
-                active.joinToString("") { "Active — ${it.summary()}\n" } +
-                "Uploads: ok=${uploadSuccessCount.get()} failed=${uploadFailureCount.get()} " +
-                "dropped=${uploadDroppedCount.get()}\nCamera error: $cameraErrorText"
-    }
-
-    private fun getImageQualityLabel(): String {
-        return prefs.getString("imageQualityLabel", "Medium") ?: "Medium"
-    }
-
-    private fun getImageQualityValue(): Int {
-        return when (getImageQualityLabel()) {
-            "Low" -> 35
-            "High" -> 75
-            else -> 55
-        }
-    }
-
-    private fun getUploadRateLabel(): String {
-        return prefs.getString("uploadRateLabel", "High") ?: "High"
-    }
-
-    private fun getUploadIntervalMs(): Long {
-        return when (getUploadRateLabel()) {
-            "Low" -> 500L
-            "Medium" -> 250L
-            else -> 120L
-        }
-    }
-
-    private fun getResolutionLabel(): String {
-        return prefs.getString("resolutionLabel", "Medium") ?: "Medium"
-    }
-
-    private fun getTargetResolutionSize(): Size {
-        return when (getResolutionLabel()) {
-            "Low" -> Size(320, 240)
-            "High" -> Size(1280, 960)
-            else -> Size(640, 480)
-        }
-    }
-
 }

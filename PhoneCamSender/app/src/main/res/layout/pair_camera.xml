@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/pairing"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+    android:visibility="gone">
+    <TextView style="@style/SectionTitle" android:text="Pair with Sentinel" />
+    <TextView style="@style/NoteText" android:text="On your PC, open Administrator and select Add CamFlow. Scan the QR code or enter the details below." />
+    <androidx.camera.view.PreviewView android:id="@+id/scanner" android:layout_width="match_parent"
+        android:layout_height="230dp" android:visibility="gone" />
+    <Button android:id="@+id/scan" style="@style/SecondaryAction" android:text="Scan QR code" />
+    <TextView style="@style/SectionTitle" android:text="PC address" android:labelFor="@id/address" />
+    <EditText android:id="@+id/address" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="50dp" android:inputType="textUri" android:hint="192.168.1.20:8000" android:maxLength="260" />
+    <Button android:id="@+id/ping" style="@style/TextAction" android:text="Check connection" />
+    <TextView style="@style/SectionTitle" android:text="One-use code" android:labelFor="@id/code" />
+    <EditText android:id="@+id/code" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="50dp" android:inputType="textCapCharacters|textNoSuggestions" android:maxLength="8"
+        android:hint="8 characters" android:saveEnabled="false" android:importantForAutofill="no" />
+    <TextView style="@style/SectionTitle" android:text="Device name" android:labelFor="@id/deviceName" />
+    <EditText android:id="@+id/deviceName" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="50dp" android:inputType="textCapWords" android:maxLength="80" />
+    <TextView android:id="@+id/pairHint" style="@style/NoteText" android:accessibilityLiveRegion="polite"
+        android:text="Check the PC address before pairing. Only pair on a trusted LAN or over HTTPS." />
+</LinearLayout>

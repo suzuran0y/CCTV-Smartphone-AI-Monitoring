@@ -1,148 +1,25 @@
-<androidx.constraintlayout.widget.ConstraintLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-    <ScrollView
-        android:id="@+id/settingsScroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:fillViewport="true"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toTopOf="@id/textVersion"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Sentinel server address"
-                android:textSize="16sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Run server.py on the PC, then enter the CamFlow address shown in the startup output."
-                android:textColor="#666666"
-                android:textSize="13sp" />
-
-            <EditText
-                android:id="@+id/addrInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="e.g. 192.168.1.10:8000"
-                android:inputType="text" />
-
-            <Button
-                android:id="@+id/btnTest"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Test connection" />
-
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Pair with Sentinel. Get a one-use code from Dashboard → Add CamFlow. Use a trusted LAN or HTTPS." />
-            <EditText android:id="@+id/deviceName" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Device name" android:inputType="text" android:maxLength="80" />
-            <EditText android:id="@+id/pairCode" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="8-character pairing code" android:inputType="textCapCharacters" android:maxLength="8" android:saveEnabled="false" />
-            <Button android:id="@+id/btnPair" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Pair / Re-pair" />
-            <Button android:id="@+id/btnClearPairing" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Clear local credentials" />
-            <TextView android:id="@+id/pairStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Checking pairing…" />
-            <Switch
-                android:id="@+id/switchShowDebug"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Show debug info" />
-
-            <Switch
-                android:id="@+id/switchHidePreview"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Hide camera preview" />
-
-            <Switch
-                android:id="@+id/switchStopCamera"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Stop camera" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="Upload image quality"
-                android:textSize="16sp" />
-
-            <Spinner
-                android:id="@+id/spinnerImageQuality"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="Upload rate"
-                android:textSize="16sp" />
-
-            <Spinner
-                android:id="@+id/spinnerUploadRate"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="Resolution preference"
-                android:textSize="16sp" />
-
-            <Spinner
-                android:id="@+id/spinnerResolution"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Low / Medium / High are preferences, not fixed pixel sizes. The camera chooses a supported size; different levels may use the same size. Show debug info displays the measured Frame size."
-                android:textSize="13sp"
-                android:textColor="#666666" />
-
-            <Button
-                android:id="@+id/btnSave"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Save" />
-
-            <TextView
-                android:id="@+id/tipText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingTop="12dp"
-                android:text="Tip: CamFlow and the PC must be on the same Wi-Fi. Use Test connection before saving."
-                android:textSize="14sp" />
-
-        </LinearLayout>
-    </ScrollView>
-
-    <TextView
-        android:id="@+id/textVersion"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:padding="12dp"
-        android:gravity="center"
-        android:text="@string/app_name"
-        android:textSize="13sp"
-        android:textColor="#888888"
-        android:alpha="0.85"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/options"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+    android:visibility="gone">
+    <TextView style="@style/SectionTitle" android:text="Connection" />
+    <TextView android:id="@+id/savedDevice" style="@style/NoteText" />
+    <Button android:id="@+id/changePC" style="@style/SecondaryAction" android:text="Pair with another PC" />
+    <Button android:id="@+id/forget" style="@style/TextAction" android:text="Forget this PC" />
+    <TextView style="@style/SectionTitle" android:text="Capture profile" />
+    <Spinner android:id="@+id/profile" android:layout_width="match_parent" android:layout_height="52dp"
+        android:contentDescription="Capture profile" />
+    <TextView android:id="@+id/profileNote" style="@style/NoteText" />
+    <TextView style="@style/SectionTitle" android:text="Resolution preference" />
+    <Spinner android:id="@+id/resolution" android:layout_width="match_parent" android:layout_height="48dp"
+        android:contentDescription="Resolution preference" />
+    <TextView style="@style/NoteText" android:text="These are camera preferences, not fixed pixel sizes. Changing resolution briefly restarts the camera." />
+    <TextView style="@style/SectionTitle" android:text="Upload interval" />
+    <Spinner android:id="@+id/rate" android:layout_width="match_parent" android:layout_height="48dp"
+        android:contentDescription="Upload interval" />
+    <TextView style="@style/SectionTitle" android:text="JPEG quality" />
+    <Spinner android:id="@+id/quality" android:layout_width="match_parent" android:layout_height="48dp"
+        android:contentDescription="JPEG quality" />
+    <Button android:id="@+id/applyOptions" style="@style/SecondaryAction" android:text="Apply settings" />
+    <TextView android:id="@+id/version" style="@style/NoteText" android:gravity="center" />
+</LinearLayout>

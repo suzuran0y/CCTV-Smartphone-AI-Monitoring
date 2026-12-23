@@ -31,6 +31,8 @@ def version_info() -> dict:
     return {
         "sentinel": SENTINEL_VERSION,
         "camflow_source": CAMFLOW_SOURCE_VERSION,
+        "camflow_protocol": 1,
+        "camflow_capabilities": ["device_status", "ordered_frames"],
         "camflow_version_code": CAMFLOW_VERSION_CODE,
         "camflow_apk_path": CAMFLOW_APK_PATH,
         "camflow_apk_sha256": CAMFLOW_APK_SHA256,

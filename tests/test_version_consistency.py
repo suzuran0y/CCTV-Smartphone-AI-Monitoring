@@ -36,13 +36,21 @@ def test_runtime_versions_match_android_build_and_readmes():
         assert RELEASE_DATE in readme
 
     dashboard = (ROOT / "app/web/templates/dashboard.html").read_text(encoding="utf-8")
-    assert "Pair CamFlow in its Settings." in dashboard
+    assert 'id="pairingQR"' in dashboard
+    assert "scan the QR code or enter the address and code" in dashboard
     layout = ET.parse(ROOT / "PhoneCamSender/app/src/main/res/layout/activity_settings.xml")
     texts = [node.get("{http://schemas.android.com/apk/res/android}text", "") for node in layout.iter()]
-    assert any(text.startswith("Pair with Sentinel. Get a one-use code") for text in texts)
+    pairing = ET.parse(ROOT / "PhoneCamSender/app/src/main/res/layout/pair_camera.xml")
+    assert any(node.get("{http://schemas.android.com/apk/res/android}text") == "Pair with Sentinel"
+               for node in pairing.iter())
     assert "Resolution preference" in texts
     assert any("not fixed pixel sizes" in text for text in texts)
     main = (ROOT / "PhoneCamSender/app/src/main/java/com/example/phonecamsender/MainActivity.kt").read_text(encoding="utf-8")
-    assert "resolutionStatus.summary(getResolutionLabel())" in main
+    assert "resolution?.summary(values.resolution)" in main
+    assert "BuildConfig.VERSION_NAME" in main
+    manifest = ET.parse(ROOT / "PhoneCamSender/app/src/main/AndroidManifest.xml")
+    service = manifest.find("application/service")
+    assert service.get("{http://schemas.android.com/apk/res/android}foregroundServiceType") == "camera"
+    assert service.get("{http://schemas.android.com/apk/res/android}exported") == "false"
     assert "getResolutionText()" not in main
     assert "(actual $actualResolution)" not in main

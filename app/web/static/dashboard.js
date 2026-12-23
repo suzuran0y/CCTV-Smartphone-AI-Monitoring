@@ -196,6 +196,15 @@ async function refreshStatusOnly() {
   // A privacy change may happen while this status request is in flight.
   if (accessState.viewer_auth_required && !accessState.admin) return;
   showFrameState(st.json.frame_state, st.json.last_frame_age_sec);
+  const camera = st.json.camera;
+  if (accessState.admin && camera) {
+    const frame = document.getElementById("frameState");
+    const source = camera.name + " · " + cameraSummary(camera);
+    if (camera.status === "stopped" || (camera.status === "live" && st.json.frame_state === "live")) {
+      frame.textContent = source;
+      if (camera.status === "stopped") frame.dataset.state = "waiting";
+    } else frame.append(" · " + source);
+  }
   const live = document.getElementById("live");
   if (streamBroken && Date.now() - lastStreamRetry >= 5000) {
     lastStreamRetry = Date.now();

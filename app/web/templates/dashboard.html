@@ -48,10 +48,15 @@
     </div>
     <p id="accessMessage" role="status" class="hint">Get the administrator token from the PC's first startup output. Visitors can view only in default mode.</p>
     <div id="devicePanel" hidden>
-      <button id="pairingBtn" type="button">Add CamFlow — generate pairing code</button>
+      <button id="pairingBtn" type="button">Add CamFlow</button>
+      <label id="pairingAddressLabel" hidden>QR address
+        <select id="pairingAddress" aria-describedby="pairingAddressHelp"></select>
+        <span class="hint" id="pairingAddressHelp">Choose the PC address on your phone’s network. Changing it generates a new code.</span>
+      </label>
       <span id="pairingCode" role="status"></span>
+      <div><img id="pairingQR" width="220" height="220" alt="One-use CamFlow pairing code" hidden></div>
       <div id="deviceList"></div>
-      <p class="hint">Pair CamFlow in its Settings. Credentials authenticate access; use a trusted LAN or HTTPS. One camera stream is supported; multiple paired phones share it.</p>
+      <p class="hint">In CamFlow, scan the QR code or enter the address and code. Confirm the PC address before pairing. Use a trusted LAN or HTTPS. Paired phones share one stream.</p>
     </div>
     </div>
   </details>

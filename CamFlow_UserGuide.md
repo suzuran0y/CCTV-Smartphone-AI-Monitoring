@@ -1,48 +1,51 @@
-
 <a id="top"></a>
 
 # CamFlow User Guide
 
-[![Version](https://img.shields.io/badge/version-v1.1.2-black)](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)
-[![Android](https://img.shields.io/badge/Android-8.0%2B-green)](CamFlow_UserGuide.md)
-[![Role](https://img.shields.io/badge/role-Client-blue)](README.md)
-[![Protocol](https://img.shields.io/badge/protocol-HTTP%20Upload-orange)](#sec42)
+[![Version](https://img.shields.io/badge/version-v1.2.0-black)](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-green)](#sec13)
+[![Sentinel](https://img.shields.io/badge/Sentinel-v1.1.8-blue)](README.md)
+[![Protocol](https://img.shields.io/badge/CamFlow-protocol%201-orange)](#sec42)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey)](#sec54)
+<br>
+[🇺🇸 English](CamFlow_UserGuide.md) | [🇨🇳 中文](CamFlow_UserGuide_CN.md)
 
-**Language** --- [🇺🇸 English](CamFlow_UserGuide.md) | [🇨🇳 中文](CamFlow_UserGuide_CN.md)
+CamFlow turns an Android phone into a camera for [Sentinel](README.md). Choose a lens and control capture on the phone. Use the PC for live viewing, recording, snapshots and AI analysis.
 
-> CamFlow is the Android-side "Image Capture & Transmission" module of the Sentinel system. Installing this application is a prerequisite for deploying and using Sentinel (PC server program + Web Dashboard). This guide is intended to help users understand the application's functionality, reproduce the deployment process, and troubleshoot common issues.
+<p align="center">
+  <img src="assets/camflow-pair.png" width="29%" alt="Pair with Sentinel">
+  &nbsp;&nbsp;
+  <img src="assets/camflow-live.png" width="29%" alt="CamFlow streaming">
+  &nbsp;&nbsp;
+  <img src="assets/camflow-settings.png" width="29%" alt="CamFlow settings">
+  <br>
+  <b>Figure 1 - Pairing, capture and settings</b>
+</p>
+
+> **Quick start**　[Install CamFlow](#sec13) → [Pair with the PC](#camera-pairing) → Enable **Ingest** on the PC → Tap **Start camera** on the phone. Enable [Background mode](#background-mode) before locking the screen if you want capture to continue.
 
 ---
 
 ## Contents
 
 - [1. Project Overview](#sec1)
-  - [1.1. Positioning](#sec11)
-  - [1.2. Feature Overview](#sec12)
-  - [1.3. Installation](#sec13)
-
-- [2. Usage Workflow](#sec2)
-  - [2.1. Launch & Interface](#sec21)
-  - [2.2. Connecting to Server](#sec22)
-    - [Pairing and credentials](#camera-pairing)
-  - [2.3. Settings Page](#sec23)
-    - [Resolution preference and measured size](#resolution-preference)
-    - [Upload status and diagnostics](#upload-diagnostics)
-  - [2.4. Usage Steps](#sec24)
-
-- [3. FAQ](#sec3)
-  - [Network quality and troubleshooting](#network-quality)
-
-- [4. Developer Documentation](#sec4)
-  - [4.1. Architecture Overview](#sec41)
-  - [4.2. API Reference](#sec42)
-
-- [5. Version Information & Notes](#sec5)
-  - [5.1 System Version](#sec51)
-  - [5.2 Connection Requirements](#sec52)
-  - [5.3 Roadmap](#sec53)
-  - [5.4 Usage & License](#sec54)
+  - [1.1. How CamFlow Works](#sec11)
+  - [1.2. Main Controls](#sec12)
+  - [1.3. Installation and Upgrades](#sec13)
+- [2. Using CamFlow](#sec2)
+  - [2.1. Opening the App](#sec21)
+  - [2.2. Connecting to the PC](#sec22)
+  - [2.3. Capture Settings and Diagnostics](#sec23)
+  - [2.4. Everyday Use and Background Mode](#sec24)
+- [3. Frequently Asked Questions](#sec3)
+- [4. Developer Reference](#sec4)
+  - [4.1. Architecture](#sec41)
+  - [4.2. API and Compatibility](#sec42)
+- [5. Version Information and Notes](#sec5)
+  - [5.1. Version Pairing](#sec51)
+  - [5.2. Network and Credentials](#sec52)
+  - [5.3. Scope](#sec53)
+  - [5.4. License and Usage](#sec54)
 
 ---
 
@@ -52,737 +55,252 @@
 
 <a id="sec11"></a>
 
-### 1.1. Positioning [⌃](#top)
+### 1.1. How CamFlow Works [⌃](#top)
 
-The Sentinel system consists of a PC-side server, a Web Dashboard, and an optional AI monitoring module.  
-CamFlow acts as the mobile data acquisition client, responsible for capturing real-time camera frames from the smartphone and uploading them to the PC server at a stable and controllable rate. These frames serve as the raw data input for real-time preview, recording, and event analysis.
+Connect the phone and PC to the same trusted network. CamFlow saves the PC address and device credential after pairing. Start each new session on the phone. If capture is already running in the background, opening CamFlow returns to that session.
 
-The project follows a **layered architecture design: Mobile Input → PC Processing & Management**.
-
-In the overall system architecture, the current version of CamFlow is responsible for:
-
-- Camera capture
-- JPEG encoding
-- Network transmission
-- Server discovery & connection state indication
-- Runtime mode control (hide preview / stop capture)
-
-All other functionalities — such as video recording, event detection, and AI inference — are handled by the PC-side server.  
-This separation reduces complexity on the mobile device and improves maintainability.
-
-CamFlow and the PC server together form the complete Sentinel system:
-
-- **Android Client** — Responsible for image capture and upload  
-- **PC Server** — Responsible for video processing, recording, AI analysis, and visualization  
-
-> 📘 For the complete system architecture and deployment instructions, please refer to: **[Sentinel Main System Guide](README.md)**
-
----
-
-<table>
-<tr>
-<td width="33%">
-
-#### Engineering Focus
-
-- Distributed video data acquisition architecture  
-- Manual LAN server configuration and connection verification
-- Lightweight image frame upload protocol  
-- Client runtime state management  
-
-</td>
-
-<td width="33%">
-
-#### Intelligent System Focus
-
-- AI monitoring and backend analysis pipeline integration  
-- Layered trigger-based visual processing mechanism  
-- Mobile device and multimodal model collaboration  
-- Real-time vision system performance optimization  
-
-</td>
-
-<td width="33%">
-
-#### This Project Can Serve As:
-
-- An engineering practice example  
-- An Android camera integration template  
-- A research-oriented vision system prototype  
-- A front-end data input module for AI video analysis  
-
-</td>
-</tr>
-</table>
-
----
+You can pair multiple phones. They share one stream. The latest accepted frame feeds the preview, recorder and AI, so use one phone at a time for a consistent view.
 
 <a id="sec12"></a>
 
-### 1.2. Feature Overview [⌃](#top)
+### 1.2. Main Controls [⌃](#top)
 
-CamFlow provides the following core functionalities:
-
----
-
-#### 1. Real-time Camera Capture & Transmission
-
-- Capture frames using the Android camera;
-- Encode each frame into JPEG format;
-- Upload frames to the PC server via HTTP (`/upload` endpoint).
-
----
-
-#### 2. Server Address Configuration
-
-- Show the CamFlow `IP:PORT` next to the PC Dashboard subtitle and in command-line startup output.
-- Request and save this address on first use, then test the saved address on subsequent launches.
-
----
-
-#### 3. Connection Testing & Status Visualization
-
-- Display real-time connection status (`Status` / `Server`);
-- Provide a **Test connection** button in the Settings page to quickly verify server reachability (typically via `/ping`).
-
----
-
-#### 4. Runtime Controls & Deployment Flexibility
-
-- **Show debug info**  
-  Display runtime debug information (useful for on-site deployment and connection diagnostics).
-
-- **Hide camera preview**  
-  Hide the camera preview (black screen) while continuing to upload frames.  
-  Useful for privacy-sensitive or discreet deployment scenarios.
-
-- **Stop camera**  
-  Stop both camera capture and frame upload.  
-  Useful for power saving or temporarily pausing input.
-
----
+| Control | Purpose |
+|---|---|
+| **Start camera / Stop camera** | Start or stop capture and uploads on this phone. |
+| **Switch camera** | Select the front or rear camera before or during capture. |
+| **Hide preview / Show preview** | Hide or restore the picture on the phone only. |
+| **Background mode** | Keep capturing after switching apps, going Home or turning the screen off. Off by default. |
+| **Settings** | Change PCs, forget a pairing or adjust capture settings. |
+| **Show diagnostics** | Expand the measurements below the preview to investigate upload problems. |
 
 <a id="sec13"></a>
 
-### 1.3. Installation [⌃](#top)
+### 1.3. Installation and Upgrades [⌃](#top)
 
-Use CamFlow v1.1.2 with Sentinel v1.1.7. This APK also works with Sentinel v1.1.4 through v1.1.6. Older CamFlow v1.1.0 and v1.1.1 clients cannot pair with the authenticated server.
+1. [Start Sentinel](README.md#sec41) on the PC. On Windows x64, download [Sentinel v1.1.8](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.8/Sentinel-v1.1.8-Windows-x64.zip) and follow the [Windows setup instructions](README.md#windows-install).
+2. On Android 8.0 or later, download [CamFlow v1.2.0](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/camflow-v1.2.0/CamFlow-v1.2.0.apk) or copy the [bundled APK](PhoneCamSender/CamFlow-v1.2.0.apk) from the repository. Open the APK and allow installation only from a trusted source.
+3. Install over v1.1.2 to retain the pairing and all three capture preferences. Check the source if Android reports a signing mismatch. Uninstalling removes the local credential.
 
-#### 1.3.1. Standard User Installation (APK Package)
-
-> Intended for end users / deployment operators.
-
-1. Use the bundled `CamFlow-v1.1.2.apk` (debug-signed, build 9). If downloading from the project's **Releases** page, check the version and compatibility notes; historical APKs are not compatible with the new server.
-2. Install and open CamFlow on your Android device.
-3. On first launch, grant camera permission when prompted.
-
----
-
-#### 1.3.2. Developer / Debug Installation (Android Studio)
-
-> Intended for developers and maintainers.
-
-1. Open the CamFlow project using Android Studio;
-2. Connect your Android device and enable USB debugging;
-3. Click **Run** to install and launch the app on the device.
+To build from source, open [PhoneCamSender](PhoneCamSender/) in Android Studio, wait for Gradle sync, select a device and run the app module.
 
 ---
 
 <a id="sec2"></a>
 
-## 2. Usage Workflow [⌃](#top)
+## 2. Using CamFlow [⌃](#top)
 
 <a id="sec21"></a>
 
-### 2.1. Launch & Interface [⌃](#top)
+### 2.1. Opening the App [⌃](#top)
 
-After opening CamFlow, you will enter the main interface.  
-If the server has not yet been connected, the application will typically display a *Not connected* state (see Figure 1).
+The first launch opens **Pair with Sentinel**. A saved local credential takes you to **Ready**. The camera screen shows your device and PC address, the preview, controls, frame size and upload rate, background setting and diagnostics. The app follows the system light or dark theme.
 
-<table align="center">
-  <tr>
-    <td align="center">
-      <img src="assets/app_main_page.jpg" width="250"><br>
-      <b>Figure 1 - Main Interface (Not Connected)</b><br>
-    </td>
-  </tr>
-</table>
-
----
-
-#### Main Interface Field Explanation
-
-| Field | Possible States | Meaning | Trigger Scenario |
-|-------|------------------|---------|------------------|
-| **Status** | Not connected | No valid server connection established | First launch / server not configured |
-| | Connecting... | Attempting to connect to server | After manual address input |
-| | Connected | Successfully connected and verified | `/ping` returned success |
-| **Server** | Not connected | No available server address | Not configured / connection failed |
-| | xxx.xxx.xxx.xxx(:xxxx) | Saved server IP (and port) | Manual input and successful connection |
-| **Mode** | Normal | Capturing and uploading normally with preview shown | Default mode |
-| | Hidden Preview | Preview hidden but still uploading | Hide camera preview enabled |
-| | Stopped | Capture and upload stopped | Stop camera enabled |
-| **Interval** | 120ms | Default sending interval | Default configuration |
-| | >120ms | Lower frame rate mode | Interval adjusted (developer option) |
-
----
+During capture, **Stop camera** stays at the bottom, including in **Settings**. Scroll for additional controls on small screens or in landscape.
 
 <a id="sec22"></a>
 
-### 2.2. Connecting to Server [⌃](#top)
-
-#### 2.2.1. Manual Input
-
-On first launch, CamFlow asks for the Sentinel server address. [Start Sentinel on the PC](README.md#sec41), then copy the address labeled **CamFlow** beside the Dashboard subtitle. If you started Sentinel from the command line, the address also appears in the terminal.
-
-Prompt explanation and input format:
-
-- **Enter Sentinel server address**
-  - Enter the address labeled **CamFlow** on the PC.
-  - Input the server IP address.
-  - If using a non-default port, append the port number.
-
-Format examples:
-
-- `192.168.1.10`  
- (Default port will be automatically appended — typically `8000`.)
-
-- `192.168.1.10:xxxx`  
-  (Explicitly specify the port.)
-
-- **Connect**
-  - Performs a connection test.
-  - If the Dashboard still does not display video after connection:
-    - Confirm [pairing](#camera-pairing) is valid and **Ingest** is enabled on the PC Dashboard.
-    - Verify firewall and port accessibility.
-
----
+### 2.2. Connecting to the PC [⌃](#top)
 
 <a id="camera-pairing"></a>
 
-#### 2.2.2. Pairing and Credential Management
+#### 2.2.1. QR and Manual Pairing
 
-1. Ask the administrator to sign into the PC Dashboard and click **Add CamFlow**.
-2. In CamFlow Settings, enter the server address, a device name and the 8-character pairing code.
-3. Tap **Pair / Re-pair**, then **Save**.
-4. The administrator enables **Ingest**; keep the camera running to upload.
+Connect the phone and PC to the same trusted LAN. Use the **CamFlow** address on your Dashboard. These Android emulator screenshots use the photograph from [Figure 1 in Sentinel](README.md#top) for the preview. The address and device name are examples.
 
-Pairing codes are single-use and expire after 5 minutes. Generating a new code replaces the previous one. Keep the administrator token on the PC; never enter it on the phone.
+1. On Dashboard, open **Administrator** and select **Add CamFlow**. If **QR address** appears, select the PC address reachable from the phone. Changing it generates a new code. Only the latest QR code and its eight-character code are valid, for five minutes and one pairing.
+2. Tap **Scan QR code**, grant camera access and point the phone at the QR code. Scanning runs locally and fills in the address and code.
+3. For manual pairing, enter the address beside the Dashboard subtitle in **PC address**, for example `192.168.1.10:8000`, and fill in **One-use code**. The default port is 8000. Include the scheme and port for HTTPS.
+4. Verify the address and choose a recognizable **Device name**, such as `Front door`. Tap **Pair with PC**. The app saves the pairing and returns to Ready.
 
-Android Keystore encrypts the upload credential, binds it to the server address and excludes it from backups. **Clear local credentials** removes only the phone's copy. To invalidate it on the server, the administrator must click **Revoke** in Dashboard. Pair again after changing servers, clearing credentials or revocation.
+Once the phone shows **Ready**, select **Enable Ingest** on the PC and tap **Start camera** on the phone. Check that **Streaming** appears and the picture moves in **Live View**. When you restart Sentinel, enable Ingest again.
 
-Both default and privacy modes require camera pairing. Default mode permits read-only visitors; privacy mode requires administrator login for viewing. See [Dashboard viewing modes](README.md#privacy-mode). Authentication does not encrypt HTTP: use a trusted LAN or HTTPS. Multiple paired phones still share one stream.
+> **Check connection** checks whether the PC responds. If a code expires, keep the address and name and enter a fresh code. Keep pairing codes private. Only enter the administrator token on the PC.
 
----
+#### 2.2.2. Changing or Removing a Connection
+
+- **Pair with another PC**　Confirm stopping capture first. A successful pairing replaces the old connection. If it fails, use **Back** to return to the saved PC.
+- **Forget this PC**　Stop capture and remove the local credential. The device entry stays on the PC.
+- **Revoke**　An administrator can block this device's uploads and status reports on the PC. Pair again to restore access.
 
 <a id="sec23"></a>
 
-### 2.3. Settings Page [⌃](#top)
-
-Tap the **top-right corner** of the main interface to enter the Settings page.
-Here you can configure the server address, test connectivity, and control runtime switches.
-
----
-
-#### 2.3.1. Settings Fields and Controls
-
-| Field | Type | Format | Description |
-|-------|------|--------|-------------|
-| Server address | Text input | IPv4 or IPv4:Port | Specify the target server address for manual connection |
-| Device name | Text input | 1–80 characters | Name shown in Dashboard device management |
-| Pairing code | Text input | 8-character code | Single-use code generated by the administrator |
-| Upload image quality | Selection | Low / Medium / High | JPEG quality 35 / 55 / 75; higher values generally increase file size |
-| Upload rate | Selection | Low / Medium / High | Minimum intervals of 500 / 250 / 120 ms; actual successful FPS depends on capture and upload time |
-| Resolution preference | Selection | Low / Medium / High | Camera size preference, not guaranteed dimensions; see [resolution reporting](#resolution-preference) |
-
----
-
-| Button | Trigger | Result | Description |
-|--------|--------|--------|-------------|
-| Test connection | Click | Success / Failure | Send a reachability test request to server (typically `/ping`) |
-| Save | Click | Save successful | Save current server address and settings |
-| Pair / Re-pair | Click | Success / Failure | Exchange a valid code for a device credential; tap Save afterward |
-| Clear local credentials | Click | Local credential removed | Does not revoke the server-side credential; see [pairing](#camera-pairing) |
-
----
-
-| Switch | State | System Behavior | Design Purpose |
-|--------|-------|----------------|----------------|
-| Show debug info | ON / OFF | Display debug information on main screen | Assist deployment & diagnostics |
-| Hide camera preview | ON / OFF | Hide camera preview but continue uploading | Reduce visual exposure / minimize disturbance |
-| Stop camera | ON / OFF | Stop capture and upload | Power saving / temporary pause |
-
-> When **Stop camera = ON**, the system will automatically enable *Hide preview* to prevent residual image display.
-
----
+### 2.3. Capture Settings and Diagnostics [⌃](#top)
 
 <a id="resolution-preference"></a>
 
-#### 2.3.2. Resolution Preference and Measured Frame Size
+#### 2.3.1. Choosing a Capture Profile
 
-Low / Medium / High express a camera resolution preference, not fixed output dimensions. The camera chooses a supported size; different levels may produce the same size. Debug can therefore show:
+Open **Settings → Capture profile**. Choose a preset or adjust each control, then tap **Apply settings**. New installations use **Balanced**.
 
-```text
-Resolution preference: Low
-Frame size: 480x480
-```
+| Profile | Resolution preference | Upload interval | JPEG quality | When to use it |
+|---|---|---|---|---|
+| Battery saver | Low | 500 ms | 35 | Mostly still scenes |
+| Balanced | Medium | 250 ms | 55 | Everyday monitoring |
+| High detail | High | 120 ms | 75 | Short periods of higher detail. Watch heat and network use. |
+| Custom | Selectable | Selectable | Selectable | Independent settings |
 
-Frame size is measured from the current camera crop, which is also used for JPEG encoding. It is not a delivery confirmation. The value updates even while uploads are busy; changing levels clears old dimensions until a fresh frame arrives. No fixed-size resizing, stretching, padding or additional cropping is applied.
+**Resolution preference** guides CameraX in choosing a supported output. Two preferences can produce the same size. The home screen shows measured frame dimensions. Changing resolution briefly reconfigures the camera. Interval and quality can be adjusted during capture.
 
 <a id="upload-diagnostics"></a>
 
-#### 2.3.3. Upload Status and Diagnostics
+#### 2.3.2. Reading Upload Status
 
-Enable **Show debug info** in Settings and return to the camera screen.
+The home screen shows the last successful upload and the rate of confirmed frames over the last ten seconds, using the elapsed time for shorter sessions. Tap **Show diagnostics** for details.
 
-| Field / result | Meaning and action |
-| --- | --- |
-| `OK (200)` / `ok` | Upload accepted; check that successes continue increasing |
-| `401/403` | Pairing required, invalid or revoked; obtain a new code and pair again |
-| `503` | Administrator needs to enable Ingest |
-| `failed` | Failed upload count; inspect its status and network phase |
-| `dropped` | Candidate frames skipped while upload slots are busy, not a network packet-loss count |
-| `Concurrency` | At most two outstanding uploads; no queued backlog. Arrivals can be out of order |
-| `Encode` | JPEG conversion/compression time |
-| `Last completed` / `Active` | Completed and active request IDs; do not mix different requests when comparing times |
-| `connecting` / `sending image` / `waiting response` | Observed client-side phase, not proof of packet delivery or the root cause |
-| `Server processing` | Server-side duration returned in response headers; `unknown` is not zero |
-
-Connect timeout is 3 seconds, read/write timeouts are 4 seconds and the whole-call limit is 5 seconds; failed frames are not automatically replayed. These limits bound waiting but cannot compensate for a poor network connection.
-
-Match a request ID with `upload begin/end` lines in the PC's `log/server.log`. Share only relevant lines, never tokens, authentication databases or full configuration files. If a paired phone times out with Ingest enabled, see [network quality and troubleshooting](#network-quality).
-
----
+| Field | Meaning |
+|---|---|
+| Accepted / Failed / Dropped | Accepted frames, failed requests and frames skipped because upload slots were full or a newer frame arrived first. |
+| Encode / In flight | Latest JPEG encoding time and active uploads. At most two uploads are in flight, with no backlog. |
+| ID / JPEG / Network | Request ID, image bytes, network stage and elapsed time for a current or recent request. |
+| Server processing | Processing time reported by the PC when available. |
 
 <a id="sec24"></a>
 
-### 2.4. Usage Steps [⌃](#top)
+### 2.4. Everyday Use and Background Mode [⌃](#top)
 
-#### 2.4.1. Prerequisites
+<a id="background-mode"></a>
 
-Before using CamFlow, ensure the following conditions are met:
+#### 2.4.1. Continue Uploading with the Screen Off
 
-- **Project deployed locally**: The Sentinel repository has been cloned to the PC;
-- **Same LAN**: The smartphone and PC server are connected to the same Wi-Fi / LAN;
-- **PC server running**: The Sentinel PC-side service is accessible from the phone;
-- **Firewall & port allowed**: Default port is `8000` (unless modified). Ensure the PC firewall allows inbound access from the phone.
+<table>
+<tr>
+<td width="68%">
 
----
+1. Click **Enable Ingest** on the PC. With the phone unlocked, choose a lens, tap **Start camera** and grant camera access.
+2. Wait for **Streaming** and verify the composition in **Live View** on the PC. Switching lenses during capture briefly interrupts the picture.
+3. Turn on **Background mode**, read the prompt and choose **Allow**. Allow notifications when prompted. The switch is remembered. Starting the camera remains a manual action.
+4. Switch apps or press the power button to turn off the display. Check the phone and last frame under [Administrator](README.md#device-status) on the PC. After unlocking, tap the notification to return to CamFlow.
+5. Tap **Stop** in the notification or **Stop camera** in the app. You can stop even without a connection. The PC handles recording according to its [gap settings](README.md#frame-freshness).
 
-#### 2.4.2. Deployment Workflow
+</td>
+<td width="32%" align="center">
+<img src="assets/camflow-dark.png" width="95%" alt="Camera in dark mode with Background mode enabled">
+<br>
+<b>Figure 2 - Background mode</b>
+</td>
+</tr>
+</table>
 
-1. Start Sentinel on the PC, save the first-run administrator token and find the **CamFlow** address in Dashboard.
-2. Connect the phone and PC to the same trusted LAN; enter that address in CamFlow and test connectivity.
-3. Sign into Dashboard as administrator and click **Add CamFlow**.
-4. Enter the device name and code in phone Settings; tap **Pair / Re-pair**, then **Save**.
-5. The administrator clicks **Enable Ingest**; keep the phone camera running.
-6. Check that the phone's `ok` count grows and Dashboard Live View / Last frame age keep updating. Connected alone does not mean upload succeeded.
-7. If this fails, use [upload diagnostics](#upload-diagnostics) to inspect pairing, Ingest and request phases, and check [network quality](#network-quality).
+#### 2.4.2. How Do Preview and Background Controls Differ?
+
+| Action | Phone preview | Upload to PC |
+|---|---|---|
+| Hide preview | Hidden until Show preview or returning to the app | Continues |
+| Leave the app or lock with Background mode off | Off | Stops. Start again manually. |
+| Leave the app or turn off the screen with Background mode on | Paused until you return | Continues with a Stop action in the notification |
+| Stop camera / Stop | Off | Session ends |
+
+> Keep the phone powered on. After shutdown, a force stop, process termination or a restart, reopen CamFlow and start manually. Battery restrictions, permissions or another app using the camera can interrupt capture. CamFlow never locks the phone for you.
 
 ---
 
 <a id="sec3"></a>
 
-## 3. FAQ [⌃](#top)
+## 3. Frequently Asked Questions [⌃](#top)
 
 <a id="known-issues"></a>
 <a id="network-quality"></a>
 
-**Network quality and troubleshooting:** The connection/response timeouts and prolonged web-image stalls reported during Sentinel v1.1.4 / CamFlow v1.1.2 testing were confirmed by the maintainer to have been caused by poor Wi-Fi signal in the test environment, not an unresolved software defect. Keep the phone and PC on a stable, trusted LAN. If similar symptoms occur, check signal and connection quality first, then follow [upload diagnostics](#upload-diagnostics); a timeout alone does not identify its cause. Lower upload settings can reduce load but cannot replace a stable network connection.
+<a id="connection-check"></a>
 
+#### What if scanning the QR code leads to Cannot reach PC?
 
-<details>
+1. Start the Sentinel service. Match **PC address** to the PC's Wi-Fi or Ethernet address. If **QR address** appears, select the address reachable from the phone and scan again. You can also edit the address manually and keep an unexpired code.
+2. Tap **Check connection** or open `http://192.168.1.10:8000/ping` in the phone browser, substituting your PC address and port. This works with Ingest off. If it times out, check network isolation, VPN routing and inbound firewall rules for the running program.
+3. Once the PC returns **OK**, confirm the device name and tap **Pair with PC**. For a previously saved connection, use **Settings → Pair with another PC**. Always use the most recent code generated on the PC.
 
-<summary><strong>Which address should I enter on first use?</strong></summary>
+#### Why is there no picture after pairing?
 
-1. [Start Sentinel on the PC](README.md#sec41).
-2. Find `CamFlow: <PC_IP>:8000` in the terminal output.
-3. Enter `<PC_IP>:8000` in the app and select **Connect**, or use **Test connection** in Settings first.
-4. If it fails, visit `http://<PC_IP>:8000/ping` in the phone browser and check the PC firewall, same-Wi-Fi connection, and AP isolation settings.
+Open **Administrator** and check the device list. The desktop app and `server.py` use different [data directories](README.md#sec52) by default. If the phone is missing, switch back to the original directory or pair with the current service. Enable **Ingest** after each restart.
 
-</details>
+**Ready** means a connection has been saved. Select **Enable Ingest** on the PC and **Start camera** on the phone. For **Waiting for Ingest**, enable reception and wait for the next check or tap **Retry now**. **Streaming** appears once the PC accepts an image.
 
----
+#### Why can the phone be online while the picture is stale?
 
-<details>
+Status reports travel separately from images. Compare **Last seen** with **Last frame**. If reports keep arriving while the frame gets older, check camera access and expand **Show diagnostics**. Older phones running the previous client do not report battery or screen state.
 
-<summary><strong>Test connection failed (/ping unreachable)</strong></summary>
+#### What happens when the network drops?
 
-- Clicking **Test connection** in Settings shows failure or no response.
+Check Wi-Fi, PC address, port and firewall settings. During **Reconnecting**, retries become less frequent. Only fresh frames are sent when the connection recovers. The session ends after about five minutes without recovery or with reception disabled. Check **Ingest** and start again. Network timeouts preserve pairing.
 
-### Possible Causes
+#### What if notifications are blocked or capture stops when locked?
 
-1. Incorrect server IP or port;
-2. PC server not running or listening on a different port;
-3. Firewall blocking incoming connections;
-4. Phone not connected to Wi-Fi.
+Allow camera access and notifications in Android app settings. Return to CamFlow and enable **Background mode**. For foreground-only use, keep the app visible and the screen on. If capture still stops, check battery management and the system camera access switch.
 
-### Troubleshooting Steps
+#### What should I do if CamFlow asks me to pair again?
 
-1. Ensure the phone and PC are on the same Wi-Fi network;
-2. On the phone browser, visit: `http://<PC_IP>:<PORT>/ping`
-- If accessible → TCP connectivity is normal.
-- If not accessible → Check firewall, port configuration, or network isolation.
-
-### Solutions
-
-- Correct the IP/port;
-- Allow the configured HTTP port (TCP 8000 by default) in the PC firewall.
-
-</details>
-
----
-
-<details>
-
-<summary><strong>CamFlow shows Connected, but Dashboard has no video</strong></summary>
-
-- Phone status indicates connected;
-- PC Dashboard Live View does not update.
-
-### Possible Causes
-
-1. Device pairing is missing/revoked, or privacy mode requires administrator login in the browser.
-2. **Ingest** is not enabled on the PC Dashboard (receiving switch is OFF);
-3. Upload endpoint path or field name mismatch (e.g., server expects `image` but client sends differently);
-4. Upload succeeds but frames are rate-limited or dropped on server side (check logs);
-5. Browser cache or page not refreshed.
-
-### Troubleshooting Steps
-
-1. Check whether `/upload` requests are received on the PC server;
-2. Refresh the Dashboard page and verify **Ingest** status;
-3. Inspect the status code and request phase using [upload diagnostics](#upload-diagnostics), and check [network quality](#network-quality). Lower upload settings can reduce load but cannot replace a stable connection.
-
-### Solutions
-
-- If pairing is missing or revoked, obtain a new code, tap **Pair / Re-pair**, then **Save**;
-- Ensure **Ingest** is enabled;
-- Align client/server API contract (path, field name, port);
-- Adjust sending interval, resolution, or JPEG quality to match network and PC performance.
-
-</details>
-
----
-
-<details>
-
-<summary><strong>APK installation blocked or marked unsafe</strong></summary>
-
-- System shows “Installation blocked” or “Unknown source not allowed”.
-
-### Solutions
-
-- Enable installation from unknown sources in system settings;
-- Ensure the APK is downloaded from the official GitHub Releases page, not from third-party redistribution.
-
-</details>
+Check whether the PC revoked the phone. Select **Add CamFlow** for a fresh code and pair again. If you see **Check PC access**, check the address, access settings and proxy first.
 
 ---
 
 <a id="sec4"></a>
 
-## 4. Developer Documentation [⌃](#top)
-
-For secondary developers, this section describes CamFlow’s structural position within the Sentinel system, its data flow path, and external contracts (API / protocol), enabling further extension and integration.
-
----
+## 4. Developer Reference [⌃](#top)
 
 <a id="sec41"></a>
 
-### 4.1. Architecture Overview [⌃](#top)
+### 4.1. Architecture [⌃](#top)
 
+```text
+CamFlow
+  CameraX → ImageAnalysis ┬→ Local preview
+                          └→ JPEG → POST /upload → Sentinel → Live View / Recorder / AI
+  Camera service → POST /api/camflow/status → Administrator
 ```
-CamFlow (Android App)
-│
-├─ [A] UI Layer
-│   │
-│   ├─ Main Screen
-│   │   ├─ Camera Preview (Live preview)
-│   │   ├─ Status Header
-│   │   │   ├─ Status ∈ {NotConnected, Connecting, Connected}
-│   │   │   ├─ Server (Current server address)
-│   │   │   ├─ Mode ∈ {Normal, HiddenPreview, Stopped}
-│   │   │   └─ Interval (Upload interval in ms)
-│   │   │
-│   │   └─ Connection Dialog
-│   │       └─ First launch / invalid saved address → Manual server input
-│   │
-│   └─ Settings Screen
-│       ├─ Server Address Input
-│       ├─ Test Connection (/ping test)
-│       ├─ Switches
-│       │   ├─ Show Debug Info
-│       │   ├─ Hide Camera Preview
-│       │   └─ Stop Camera
-│       └─ Save (Persist configuration)
-│
-├─ [B] Application State Layer
-│   │
-│   ├─ Core State Variables
-│   │   ├─ connectionState
-│   │   ├─ serverUrl
-│   │   ├─ uploadIntervalMs
-│   │   └─ flags (debug / previewHidden / cameraStopped)
-│   │
-│   ├─ State Controller
-│   │   ├─ UI ↔ State binding
-│   │   ├─ State-driven camera start/stop
-│   │   └─ State-driven upload thread control
-│   │
-│   └─ Thread Model
-│       ├─ UI Thread
-│       ├─ Camera Callback Thread
-│       └─ Network Worker Thread
-│
-├─ [C] Camera Capture Pipeline
-│   │
-│   ├─ Permission Management (CAMERA permission)
-│   │
-│   ├─ Camera Provider (CameraX)
-│   │   ├─ Preview UseCase (Display)
-│   │   └─ ImageAnalysis UseCase (Frame callback)
-│   │
-│   └─ Frame Dispatch Strategy
-│       ├─ Latest-frame overwrite policy (avoid queue buildup)
-│       └─ Frame dropping mechanism (maintain real-time behavior)
-│
-├─ [D] Encoding & Upload Pipeline
-│   │
-│   ├─ Frame Encoder
-│   │   ├─ YUV → RGB/BGR conversion
-│   │   └─ JPEG encoding (adjustable quality)
-│   │
-│   ├─ Rate Limiter
-│   │   └─ Interval-based throttling (uploadIntervalMs)
-│   │
-│   ├─ HTTP Uploader
-│   │   ├─ POST {serverUrl}/upload
-│   │   ├─ multipart/form-data
-│   │   └─ Response handling (200 / 400 / 503)
-│   │
-│   └─ Error Handling
-│       ├─ Connection failure → Switch to Error state
-│       └─ UI feedback update
-│
-├─ [E] Connectivity Layer
-│   │
-│   ├─ Manual Address Input
-│   │   └─ Support IP or IP:Port format
-│   │
-│   └─ Connectivity Check
-│       └─ GET {serverUrl}/ping → Expect "OK"
-│
-└─ [F] Persistence Layer
-    │
-    ├─ SharedPreferences
-    │   ├─ Persist serverUrl
-    │   ├─ Persist switch states
-    │   └─ Persist uploadIntervalMs
-    │
-    └─ App Startup Restore
-        ├─ Restore last configuration on launch
-        └─ Auto-reconnect attempt (planned)
-```
+
+A visible user action starts capture. The camera service owns the session, analysis and upload. Preview is rendered only when needed. Background mode uses an Android camera foreground service with an ongoing notification. QR scanning uses the camera temporarily on the pairing page.
 
 <a id="sec42"></a>
 
-### 4.2. API Reference [⌃](#top)
+### 4.2. API and Compatibility [⌃](#top)
 
-#### 4.2.1. Base Contract
+| Endpoint | Purpose |
+|---|---|
+| `GET /ping` | Reachability check. Returns OK. |
+| `GET /api/version` | Advertises camflow_protocol and camflow_capabilities in data. |
+| `POST /api/devices/pair` | Exchange code and name for a device credential. |
+| `POST /api/camflow/status` | Authenticated start, active, waiting and stop reports. Returns Ingest state and report interval. |
+| `POST /upload` | Authenticated multipart upload. The image field carries a JPEG up to 8 MiB. |
+| `GET /api/devices` | Administrator device list and status. |
+| `GET /api/status` · `GET /stream` | System status and MJPEG preview follow viewing permissions. The camera summary is administrator-only. |
 
-- **Base URL**: `http://<PC_IP>:<PORT>`
-- **Default Port**: Determined by PC server startup parameters (default: `8000`)
-- **Transport Protocol**: HTTP (plaintext; recommended for LAN use only)
-- **Client Upload Field Name**: `image`
+Pairing and status requests include `X-Sentinel-Request: 1`. Uploads and reports use the device's `Authorization: Bearer` credential. Protocol 1 uploads carry `X-CamFlow-Session`, `X-CamFlow-Frame` and the request identifier `X-CamFlow-Upload-ID`. Superseded sessions, duplicate frames and late arrivals cannot replace a newer frame from the same device.
 
----
-
-#### 4.2.2. Health Check Endpoint: `GET /ping`
-
-Used by CamFlow Settings page via **Test connection**.
-
-Purpose:
-- Distinguish between network connectivity issues and application-level errors.
-
-**Request**
-
-- Method: `GET`
-- Path: `/ping`
-- Body: None
-
-**Response**
-
-- Status: `200 OK`
-- Body: `OK`
-- Timeout, connection error, or non-200 status code → considered failure.
-
-**curl Example**
-
-```bash
-curl -i "http://<PC_IP>:<PORT>/ping"
-```
-
-#### 4.2.3. Frame Upload Endpoint: `POST /upload`
-
-CamFlow continuously uploads image data to the server in the form of **single-frame JPEG images**.
-
-After receiving the request, the server:
-
-- Decodes the image bytes;
-- Writes the frame into `FrameBuffer`;
-- Makes it available to `/stream` and downstream modules (Recorder / AI Monitor).
-
----
-
-**Request**
-
-- Method: `POST`
-- Path: `/upload`
-- Content-Type: `multipart/form-data`
-- Authorization: `Bearer <paired-device-token>` (added automatically by CamFlow after pairing; never use the administrator token)
-
-| Field Name | Type | Required | Description |
-|------------|------|----------|-------------|
-| `image` | JPEG bytes | Yes | A single-frame JPEG image; decoded into an image frame on the server side |
-
-> The `image` field and a valid paired-device credential are required. Missing or invalid credentials return `401/403`; successful `/ping` does not authorize uploads.
-
----
-
-**Response Format**
-
-- Status: `200 OK`
-- Body: `OK`
-
----
-
-**Common HTTP Status Codes**
-
-| HTTP Status | Body | Meaning |
-|-------------|------|---------|
-| 503 | `ingest disabled` | Ingest is OFF in the PC Dashboard |
-| 400 | `missing image` | `image` field not provided (or incorrect field name) |
-| 400 | `decode failed` | Image bytes could not be decoded (corrupted / not JPEG) |
-| Network Error | Timeout / connection failed | IP/Port incorrect, firewall issue, different subnet |
-
----
-
-**curl Example**
-
-```bash
-curl -i -X POST "http://<PC_IP>:<PORT>/upload" \
-  -F "image=@frame.jpg;type=image/jpeg"
-```
-
----
-
-#### 4.2.4. Video Stream Endpoint: `GET /stream`
-
-> Note: This endpoint is primarily used by the Sentinel Dashboard.
-It is typically embedded via: `<img src="/stream">`. CamFlow itself does not actively call this endpoint.
-
----
-
-**Request**
-
-- Method: `GET`
-- Path: `/stream`
-- Body: None
-
-**Response Format**
-
-- Content-Type: `multipart/x-mixed-replace; boundary=frame`
-- Data Format: Continuous MJPEG frame stream
-
-**curl Example**
-
-```bash
-curl -v "http://<PC_IP>:<PORT>/stream"
-```
----
-
-#### 4.2.5. Manual Address Configuration
-
-CamFlow does not perform UDP broadcasts or LAN scans in the default workflow. The PC prints a copy-ready address when it starts:
-
-```text
-CamFlow:    192.168.1.10:8000    enter this address manually in the app
-```
-
-Connection flow:
-
-```text
-Run server.py
-    → Copy the IP:PORT shown after `CamFlow:`
-    → Enter it in the first-launch prompt or Settings
-    → Test the connection with GET /ping
-    → Save the address
-    → Pair with an administrator-generated code
-    → Administrator enables Ingest
-    → Upload images with POST /upload
-```
-
-If the PC's LAN IP changes, CamFlow will detect that the saved address is unavailable on the next launch and prompt for a new address.
+During capture the phone reports roughly every ten seconds. The PC uses its receipt times to assess reports and images separately. Battery and screen details expire after 35 seconds. The administrator controls the frame freshness threshold, which defaults to five seconds.
 
 ---
 
 <a id="sec5"></a>
 
-## 5. Version Information & Notes [⌃](#top)
+## 5. Version Information and Notes [⌃](#top)
 
 <a id="sec51"></a>
 
-### 5.1. System Version [⌃](#top)
+### 5.1. Version Pairing [⌃](#top)
 
-The Sentinel system consists of the PC-side server program and the Android-side CamFlow application.  
-Current version information:
+- **CamFlow**　v1.2.0 · Android 8.0+
+- **Sentinel**　v1.1.8 · [Dashboard](README.md#sec43)
+- **Guide updated**　2026-12-22
 
-- **CamFlow (Android source) Version**: v1.1.2
-- **Bundled APK Version**: v1.1.2 (debug-signed)
-- **This Document Version**: v1.1.2
-- **Last Updated**: 2026-11-05
-
----
+CamFlow v1.1.2 can still upload to the updated PC. CamFlow v1.2.0 can pair manually and upload to Sentinel v1.1.7. Update both sides for QR pairing, full phone status and frame ordering.
 
 <a id="sec52"></a>
 
-### 5.2. Connection Requirements [⌃](#top)
+### 5.2. Network and Credentials [⌃](#top)
 
-- Grant camera permission when CamFlow asks for it.
-- Connect the phone and PC to the same trusted local network.
-- Use the address shown beside the Dashboard subtitle. If you changed the PC port, include it in the address.
-- Use HTTPS when the connection needs transport encryption.
-
----
+Use the default HTTP connection on a trusted LAN. For encrypted transport, configure HTTPS and enter the complete HTTPS address manually. Android Keystore protects the device credential, which is bound to the PC address. Keep tokens, QR codes and unexpired pairing codes out of screenshots.
 
 <a id="sec53"></a>
 
-## 5.3. Roadmap [⌃](#top)
+### 5.3. Scope [⌃](#top)
 
-To improve system completeness and extensibility, future optimizations may include:
-
-- HTTPS deployment and further access controls (administrator authentication and device pairing are implemented)
-- WebSocket long connections to replace current HTTP polling (reduce latency and overhead)
-- Adaptive frame rate / resolution control (dynamically adjust interval based on network conditions)
-- Background execution mode (continue uploading when screen is off)
-- Local buffering queue (weak-network tolerance)
-
----
+CamFlow sends images and its own operating status. The PC manages recordings, snapshots and AI. The system uses one shared image stream and captures no audio.
 
 <a id="sec54"></a>
 
-## 5.4. License & Usage Notice [⌃](#top)
+### 5.4. License and Usage [⌃](#top)
 
-CamFlow is released under the **MIT License**.
+CamFlow is available under the MIT License. Use it where you have permission, respect the privacy of people in view and protect recordings and snapshots.
 
 Copyright © 2026 Suzuran0y
-
-This project is intended for learning, research, and technical validation purposes.
-
-Before use, please ensure compliance with local laws and regulations, especially regarding image data collection and transmission.
-
-If deploying in real production or commercial environments, it is strongly recommended to improve the security mechanism and performance optimization according to local environment.
-
----

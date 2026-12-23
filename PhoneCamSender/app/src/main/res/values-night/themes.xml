@@ -1,7 +1,13 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+<resources>
     <style name="Base.Theme.PhoneCamSender" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your dark theme here. -->
-        <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
+        <item name="colorPrimary">#72DFCB</item>
+        <item name="colorOnPrimary">#00382F</item>
+        <item name="colorSurface">#101A1D</item>
+        <item name="colorOnSurface">#E3EFEE</item>
+        <item name="colorOnSurfaceVariant">#B2C6C8</item>
+        <item name="colorSurfaceVariant">#1F3034</item>
+        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
+
 </resources>

@@ -655,6 +655,8 @@ body{
 }
 
 .frame-state { padding: 8px 10px; margin: 8px 0 0; border-radius: 6px; background: #fff6df; }
+.frame-state, #deviceList, #pairingCode { overflow-wrap: anywhere; }
+#pairingQR { margin-top: 10px; max-width: 100%; height: auto; image-rendering: pixelated; }
 .frame-state[data-state="live"] { background: #eaffea; }
 .frame-state[data-state="stale"], .frame-state[data-state="unavailable"] { background: #ffecec; }
 

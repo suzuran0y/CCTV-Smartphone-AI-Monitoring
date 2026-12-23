@@ -1,9 +1,41 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+<resources>
     <style name="Base.Theme.PhoneCamSender" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">#1F2937</item>
+        <item name="colorPrimary">#006C5E</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSurface">#F4F8F9</item>
+        <item name="colorOnSurface">#102A30</item>
+        <item name="colorOnSurfaceVariant">#465E63</item>
+        <item name="colorSurfaceVariant">#E2EDEE</item>
+        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
-
     <style name="Theme.PhoneCamSender" parent="Base.Theme.PhoneCamSender" />
-
+    <style name="SectionTitle" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">14dp</item>
+    </style>
+    <style name="NoteText" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginVertical">4dp</item>
+    </style>
+    <style name="ActionButton" parent="Widget.Material3.Button">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">58dp</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+    <style name="TextAction" parent="Widget.Material3.Button.TextButton">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+    <style name="SecondaryAction" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">52dp</item>
+    </style>
 </resources>

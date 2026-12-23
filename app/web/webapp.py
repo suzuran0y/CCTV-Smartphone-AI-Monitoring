@@ -49,6 +49,7 @@ def create_app(cfg_store, frame_buf, stats, rec_rt, ai_rt, event_store, logger, 
     auth_store = auth_store or AuthStore(os.path.join(os.path.dirname(cfg_store.path), "auth.sqlite3"))
     install_upload_diagnostics(app, logger)
     install_auth(app, auth_store, cfg_store)
+    cameras = app.extensions["camflow"]
     renderer = SharedJpegRenderer(frame_buf)
     app.extensions["stream_renderer"] = renderer
 
@@ -101,11 +102,13 @@ def create_app(cfg_store, frame_buf, stats, rec_rt, ai_rt, event_store, logger, 
             logger.warning(f"400 decode failed bytes={len(data)}")
             return "decode failed", 400
 
-        # Ingest may have been disabled while the request body was being received.
-        if not cfg_store.get_copy().get("ingest_enabled"):
+        issue = cameras.publish(g.device, g.device_token, request.headers, img, frame_buf, cfg_store)
+        if issue:
             stats.mark_rejected()
-            return "ingest disabled", 503
-        frame_buf.set(img)
+            code, status = issue
+            if status == 503:
+                return "ingest disabled", 503
+            return jsonify(ok=False, code=code), status
         stats.mark_ok()
         return "OK"
 
@@ -228,10 +231,11 @@ def create_app(cfg_store, frame_buf, stats, rec_rt, ai_rt, event_store, logger, 
 
     @app.post("/api/ingest/disable")
     def api_ingest_disable():
-        cfg_store.set_key("ingest_enabled", False)
-
-        # Key behavior: clear the last frame so /stream goes back to placeholder screen.
-        frame_buf.clear()
+        # No decoded frame may be published between switching off and clearing the buffer.
+        with auth_store.lock:
+            cfg_store.set_key("ingest_enabled", False)
+            frame_buf.clear()
+            cameras.source = None
 
         cfg = cfg_store.get_copy()
         if bool(cfg.get("autosave", True)):
@@ -447,6 +451,7 @@ def create_app(cfg_store, frame_buf, stats, rec_rt, ai_rt, event_store, logger, 
 
         return jsonify({
             "sentinel_version": SENTINEL_VERSION,
+            "camera": cameras.current(cfg),
             "ingest_enabled": bool(cfg.get("ingest_enabled")),
             "recording": bool(cfg.get("recording")),
             "stream_fps": int(cfg.get("stream_fps")),

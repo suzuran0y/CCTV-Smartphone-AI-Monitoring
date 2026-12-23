@@ -4,7 +4,7 @@
 
 [![GitHub stars](https://img.shields.io/github/stars/suzuran0y/CCTV-Smartphone-AI-Monitoring?style=social)](#stars)
 [![GitHub forks](https://img.shields.io/github/forks/suzuran0y/CCTV-Smartphone-AI-Monitoring?style=social)](#stars)
-[![Version](https://img.shields.io/badge/version-v1.1.7-black)](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)
+[![Version](https://img.shields.io/badge/version-v1.1.8-black)](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)
 [![Python](https://img.shields.io/badge/python-3.9%2B-yellow)](https://www.python.org/)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-green)](CamFlow_UserGuide.md)
 <br>
@@ -12,7 +12,7 @@
 
 This project has been featured by ruanyf's [weekly](#CR), xuanli199's [Tech Review](#CR), and Треугольник's [Open Source](#CR). We sincerely appreciate their recognition and support.
 
-🚀 Latest Update (ongoing): [v1.1.7 — 2026-11-25](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)
+🚀 Latest Update (ongoing): [v1.1.8 — 2026-12-22](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)
 
 Sentinel is a distributed real-time vision system framework for local area networks (LAN).
 
@@ -71,7 +71,7 @@ This project can be used both as a lightweight local monitoring system and as an
 - [5. Version Information & Notes](#sec5)
   - [5.1. System Version](#sec51)
   - [5.2. Data Locations](#sec52)
-  - [5.3. Roadmap](#sec53)
+  - [5.3. Updates and Plans](#sec53)
   - [5.4. Usage & License](#sec54)
 
 ---
@@ -120,8 +120,8 @@ Sentinel is not designed as a single-purpose monitoring tool. Instead, it aims t
 - **Structured multimodal visual cognition**  
   After trigger conditions are met, a vision model is called for semantic analysis and structured outputs, supporting risk grading and event management.
 
-- **Explicit and verifiable manual connection setup**
-  The PC prints the CamFlow address at startup, while the Android client validates it and provides a `/ping` connection test.
+- **QR and manual pairing**
+  Scan the QR code on Dashboard or enter the PC address and one-use code. Use **Check connection** to confirm the phone can reach the PC before [pairing](#camera-pairing).
 
 - **Structured logging and configuration management**  
   Generates local runtime logs and AI event records to support traceability and data analysis.
@@ -357,46 +357,33 @@ to make model behavior programmable and controllable.
 
 Sentinel does not rely on dedicated surveillance cameras. Instead, it provides a self-developed Android client **CamFlow** to handle image acquisition and data upload.
 
-CamFlow transforms an ordinary smartphone into a real-time camera endpoint and:
+CamFlow connects directly to Sentinel on the local network. The phone controls capture. The PC handles preview, recording, snapshots and AI.
 
 <table>
 <tr>
 <td width="55%">
 
-#### ① Real-time Image Capture and Upload
+#### ① Pair the phone
 
-- Invokes the device's native camera
-- Continuously uploads frames in single JPEG format
-- Configure upload rate, JPEG quality and [resolution preference](CamFlow_UserGuide.md#resolution-preference) in Settings
-- Allows at most two outstanding uploads, with status counters and no queued backlog; concurrent arrivals can be out of order
+- Select **Add CamFlow** in the administrator panel.
+- Scan the QR code or enter the PC address and one-use code. Confirm the address and device name, then tap **Pair with PC**.
 
----
+#### ② Choose a view
 
-#### ② Manual Configuration and Connection
+- Click **Enable Ingest** on the PC. On the phone, use **Switch camera** to select a lens and tap **Start camera**.
+- **Hide preview** hides the image on the phone. The PC keeps receiving frames.
+- Select a [capture profile](CamFlow_UserGuide.md#resolution-preference) or adjust the three image settings individually.
 
-- Displays the CamFlow `IP:PORT` beside the Dashboard subtitle and in command-line startup output
-- Requests this address on first launch and tests the saved connection on subsequent launches
-- Validates IP, port, and HTTP/HTTPS addresses and provides real-time diagnostics
-- Allows specifying a particular device camera (code-level interface)
+#### ③ Monitor from the PC
 
----
-
-#### ③ Runtime Control
-
-- Supports start/stop capture
-- Allows preview to be disabled for power saving
-- Provides runtime status feedback
-
----
-
-CamFlow and the PC side together form a complete system architecture of “mobile acquisition + local processing,”  
-enabling the construction of a real-time vision system without additional hardware devices.
+- With [Background mode](CamFlow_UserGuide.md#background-mode) enabled, you can switch apps or turn off the screen. Stop from the notification or in CamFlow.
+- In [Administrator](#device-status), check battery, screen state and the time of the last frame.
 
 </td>
 
 <td width="45%" align="center">
 
-<img src="assets/app_main_page.jpg" width="40%">
+<img src="assets/camflow-live.png" width="65%" alt="CamFlow streaming with camera controls and Background mode">
 
 <br>
 <b>Figure 5 - CamFlow Application Interface</b>
@@ -405,7 +392,7 @@ enabling the construction of a real-time vision system without additional hardwa
 </tr>
 </table>
 
-> 📘 For detailed functionality and usage instructions, please refer to **[CamFlow User Guide](CamFlow_UserGuide_CN.md)**.
+> 📘 For detailed functionality and usage instructions, please refer to **[CamFlow User Guide](CamFlow_UserGuide.md)**.
 
 ---
 
@@ -421,12 +408,12 @@ If you have ideas, improvements, or bug fixes, feel free to open a PR or submit 
 
 ## 3. Project Deployment [⌃](#top)
 
-Please complete the basic project deployment in the following order:
+| Device | Download | First steps |
+|---|---|---|
+| Windows x64 PC | [Sentinel v1.1.8 ZIP](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.8/Sentinel-v1.1.8-Windows-x64.zip) | Extract the entire folder, open `Sentinel.exe` and select [Start Sentinel](#desktop-start). |
+| Android phone | [CamFlow v1.2.0 APK](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/camflow-v1.2.0/CamFlow-v1.2.0.apk) | [Install CamFlow](#sec34) and [pair with the PC](#camera-pairing). |
 
-- Obtain the project source code
-- Deploy the PC-side server
-- Install the Android client APK
-
+With these downloads you can skip the source setup. To run from source, [get the repository](#sec32) and follow the [PC setup instructions](#sec33).
 
 ### Project Structure 📂
 
@@ -462,6 +449,7 @@ Sentinel/
 │   │
 │   ├── core/                     # Core runtime modules
 │   │   ├── auth.py               # Administrator sessions and device pairing
+│   │   ├── camflow.py            # Pairing QR, phone status and frame ordering
 │   │   ├── frame_buffer.py       # Latest frame cache (system data sharing center)
 │   │   ├── logger.py             # Logging initialization
 │   │   ├── runtime.py            # Global runtime state management
@@ -469,6 +457,7 @@ Sentinel/
 │   │   └── __init__.py
 │   │
 │   ├── net/                      # Networking modules
+│   │   ├── lan.py                # LAN addresses for the desktop, Dashboard and pairing QR code
 │   │   ├── net_discovery.py      # Retained experimental LAN module (not enabled by the default workflow)
 │   │   └── __init__.py
 │   │
@@ -497,9 +486,14 @@ Sentinel/
 │   ├── build.gradle.kts
 │   ├── settings.gradle.kts
 │   ├── ...
-│   └── CamFlow-v1.1.2.apk        # Current locally built installation package (debug-signed)
+│   ├── CamFlow-v1.1.2.apk        # Previous Android client
+│   └── CamFlow-v1.2.0.apk        # Current Android package
 │
 ├── assets/                       # Images used in README
+│   ├── camflow-live.png          # Camera screen
+│   ├── camflow-pair.png
+│   ├── camflow-settings.png
+│   ├── camflow-dark.png
 │   ├── app_main_page.jpg
 │   ├── app_setting_page.jpg
 │   └── app_failed_hint.jpg
@@ -519,11 +513,11 @@ Sentinel/
 
 ### 3.1. Environment Requirements [⌃](#top)
 
-| PC Side | Android Side |
-|---------------|-------------------|
-| Python 3.9 or above | Android 8.0 or above |
-| Windows / macOS / Linux | Allow installation from unknown sources |
-| Git installed (for cloning repository) | Connected to the same local area network as the PC |
+| Component | Requirements |
+|---|---|
+| [Windows desktop](#windows-install) | Windows 10 or 11 x64 with Microsoft Edge WebView2 Runtime. The ZIP includes Python. For the source launcher, install Python 3.12. |
+| Command-line server | Windows, macOS or Linux with Python 3.9 or later. |
+| CamFlow | Android 8.0 or later with camera access. Connect the phone and PC to the same trusted LAN. |
 
 ---
 
@@ -543,6 +537,8 @@ cd CCTV-Smartphone-AI-Monitoring
 <a id="sec33"></a>
 
 ### 3.3. PC-side Deployment [⌃](#top)
+
+For the Windows desktop app, go directly to [Windows Desktop](#windows-install). Steps 3.3.1 and 3.3.2 cover the command-line server.
 
 #### 3.3.1. Create a Virtual Environment (Recommended)
 
@@ -572,16 +568,36 @@ The dependency list includes:
 flask>=2.2                     # Web service
 numpy>=1.23                    # Image data processing
 opencv-python>=4.8             # Image decoding and video writing
-volcenginesdkarkruntime        # AI module dependency
+volcengine-python-sdk[ark]     # AI module dependency
 ```
+
+<a id="windows-install"></a>
 
 #### 3.3.3. Windows Desktop
 
-On Windows 10 or 11, install Python 3.12 and double-click [Sentinel.cmd](Sentinel.cmd) in the project root. Accept the first-run prompt to prepare `.venv` and install the desktop dependencies. Setup also generates **Sentinel.exe** with the camera icon in the project root. After setup, double-click this EXE to open Sentinel without a command window. If dependencies are missing, the launcher prompts you to run Sentinel.cmd again.
+**Windows x64 package**　Extract [Sentinel v1.1.8](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.8/Sentinel-v1.1.8-Windows-x64.zip) to a new folder. Keep `Sentinel.exe` and `_internal` together. Double-click the EXE to [start the service](#desktop-start). When upgrading, close the previous version first and [reuse the data directory](#sec52) to keep settings and pairings.
 
-To add a desktop shortcut, right-click the generated **Sentinel.exe** and select **Send to → Desktop (create shortcut)**, using **Show more options** if needed. Keep the EXE in the repository alongside `.venv` and the source files. The generated EXE is a local build artifact.
+**From source**　Install Python 3.12 and double-click [Sentinel.cmd](Sentinel.cmd) in the project root. Accept the first-run prompt to prepare `.venv` and install the desktop dependencies. Setup also generates **Sentinel.exe** with the camera icon in the project root. After setup, double-click this EXE to open Sentinel without a command window. If dependencies are missing, the launcher prompts you to run Sentinel.cmd again.
 
-If you are using the Windows x64 package, keep the `Sentinel` folder intact and double-click `Sentinel.exe`. See the [Windows desktop guide](docs/Sentinel_Desktop.md) for package and data-folder instructions.
+**Desktop shortcut** — Right-click **Sentinel.exe** and select **Send to → Desktop (create shortcut)**. On Windows 11, choose **Show more options** first if needed. Keep the source launcher alongside `.venv` and the source files. Recreate the shortcut if you move the folder.
+
+If the runtime is missing, install [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) and reopen Sentinel.
+
+<details>
+<summary>Build a Windows x64 package from source (optional)</summary>
+
+Run these PowerShell commands from the project root with a separate Windows x64 Python 3.12 environment.
+
+```powershell
+python -m venv .local-validation\desktop-build-env
+$buildPython = ".\.local-validation\desktop-build-env\Scripts\python.exe"
+& $buildPython -m pip install -r requirements-desktop-build.txt
+.\build_desktop.ps1 -Python $buildPython
+```
+
+Open `Sentinel.exe` from the new `.local-validation\desktop-build-*\dist\Sentinel\` folder. If you move the app, move that entire folder together.
+
+</details>
 
 ---
 
@@ -589,7 +605,7 @@ If you are using the Windows x64 package, keep the `Sentinel` folder intact and 
 
 ### 3.4. Android-side Deployment [⌃](#top)
 
-**Compatibility:** use CamFlow v1.1.2 with this authenticated server; v1.1.0 / v1.1.1 cannot upload anonymously.
+**Compatibility:** install Sentinel v1.1.8 first, then [CamFlow v1.2.0](PhoneCamSender/CamFlow-v1.2.0.apk). Update the existing app in place to keep its pairing and capture preferences. CamFlow v1.1.2 can still upload images without phone status reports. Earlier unauthenticated clients cannot upload.
 
 The Android application CamFlow is responsible for camera capture and image upload.  
 The application source code is located in the repository path:
@@ -601,18 +617,14 @@ PhoneCamSender/
 The precompiled APK file is located at:
 
 ```
-PhoneCamSender/CamFlow-v1.1.2.apk
+PhoneCamSender/CamFlow-v1.2.0.apk
 ```
 
 #### 3.4.1. Quick Installation via APK (Recommended)
 
-For general users, installing via the APK file is the most convenient method:
-
-1. Use the APK file included in the cloned repository or download it from the project's Release page;
-
-2. Open the APK file and install **CamFlow** on the Android device;
-
-3. If prompted by the system, allow installation from unknown sources, then complete installation and launch the application.
+1. Download the [CamFlow v1.2.0 APK](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/camflow-v1.2.0/CamFlow-v1.2.0.apk) on the phone or transfer the APK from `PhoneCamSender/`.
+2. Open the APK and allow installation from the trusted source if prompted. Choose **Update** if CamFlow is already installed.
+3. Open CamFlow and follow the [pairing instructions](CamFlow_UserGuide.md#camera-pairing). If the phone shows **Ready**, check the saved address before starting the camera.
 
 #### 3.4.2. Build and Install via Android Studio (Optional)
 
@@ -634,7 +646,7 @@ For developers who want to debug or modify features, the app can be built from s
 
 ## 4. Run the Project [⌃](#top)
 
-> Start Sentinel on the PC, connect CamFlow over the local network, then enable **Ingest** in Dashboard to see the camera. Ingest and recording start switched off.
+> Start Sentinel on the PC, pair CamFlow, enable **Ingest** in Dashboard and tap **Start camera** on the phone. Ingest and recording start switched off.
 
 ---
 
@@ -646,9 +658,9 @@ For developers who want to debug or modify features, the app can be built from s
 
 #### 4.1.1. Windows Desktop
 
-1. On first use, run **Sentinel.cmd** to finish setup. Afterwards, open **Sentinel.exe** in the project root or its desktop shortcut, then click **Start Sentinel**.
+1. Open **Sentinel.exe** in the extracted folder or use its shortcut. If running from source, first [set up the launcher](#windows-install). Click **Start Sentinel**.
 2. On first use, click **Show token**, save the token, and enter it in the access panel at the top of Dashboard. Click **I saved the token** to dismiss the token panel.
-3. Enter the **CamFlow** address next to the Dashboard subtitle in the phone app. Follow the [camera pairing steps](#camera-pairing), then enable **Ingest**.
+3. Follow the [camera pairing steps](#camera-pairing), enable **Ingest** and tap **Start camera** on the phone.
 4. Click **Stop Sentinel** to finish the current recording and stop the service. Minimizing keeps it running. Closing the window while the service is running asks whether to stop and exit.
 
 #### 4.1.2. Command Line and Browser
@@ -667,44 +679,22 @@ Open the **Dashboard** address printed in the terminal on the PC. The terminal d
 
 ### 4.2. Start CamFlow (Android App) [⌃](#top)
 
-#### 4.2.1. Prerequisites
+#### 4.2.1. Connect to Sentinel
 
-- The PC and the mobile device must be connected to the **same local area network** (same Wi-Fi);
-- The PC-side service must already be running, and the Dashboard must be accessible in the browser.
+1. Join the same trusted network as the PC. Start Sentinel and sign in as administrator.
+2. Select **Add CamFlow**. In CamFlow, tap **Scan QR code** or type the **CamFlow** address beside the Dashboard subtitle (for example, `192.168.1.10:8000`) and the eight-character code.
+3. Confirm the address and **Device name**, then tap **Pair with PC**. The connection is saved automatically. A paired phone opens at **Ready**.
 
-#### 4.2.2. Connection Methods
+**Check connection** tests reachability. To replace a saved connection, use **Settings → Pair with another PC**. See [Pairing](CamFlow_UserGuide.md#camera-pairing).
 
-- CamFlow now uses manual address configuration and does not attempt automatic server discovery.
-- On first launch, the app prompts for the Sentinel server address.
-- Start Sentinel on the PC and enter the **CamFlow** address shown beside the Dashboard subtitle or in the terminal:
+#### 4.2.2. Start and stop
 
-```
-CamFlow:    192.168.1.10:8000
-```
+1. On the PC select **Enable Ingest**. On the phone select **Start camera** and allow camera access. **Streaming** appears after Sentinel accepts a frame.
+2. Check the angle in **Live View**. **Switch camera** changes lenses. **Hide preview** and **Show preview** affect the phone display only.
+3. To keep sending while switching apps or locking the phone, turn on **Background mode** and allow notifications. By default, leaving CamFlow stops capture. Returning after a stop requires **Start camera**.
+4. Select **Stop camera** or use **Stop** in the notification. The PC keeps its own Ingest, recording and AI settings.
 
-You can change the address later in Settings. Use `Test connection` first, then select `Save` after the connection succeeds.
-
-#### 4.2.3. Start Uploading (Push Frames)
-
-1. Sign into Dashboard and click **Add CamFlow** to generate a pairing code.
-2. In CamFlow Settings, enter the server address, device name and code; tap **Pair / Re-pair**, then **Save**.
-3. The administrator enables **Ingest**. CamFlow captures and uploads while the camera is running and its credential remains valid.
-
-A successful **Test connection** only confirms reachability, not upload permission. See [camera pairing](#camera-pairing) and the phone-side [pairing procedure](CamFlow_UserGuide.md#camera-pairing).
-
-#### 4.2.4. View the Camera on the PC
-
-- Open Dashboard in the desktop window or in a browser at the address printed in the terminal.
-
-- Since `Ingest` is OFF by default, the Live View section will initially display `Ingest OFF - enable in dashboard` instead of the camera feed.
-
-- After administrator login, click `Enable Ingest` to check whether Live View displays video.
-  If no video appears, expand the Logs section under Live View (collapsed by default) and check for messages such as ingest disabled, then adjust settings accordingly.
-
-- Under normal conditions, once `Ingest` is switched to ON, the Live View section in the Dashboard will immediately update with the camera feed from the device.
-
-At this point, the CamFlow service and data transmission to the PC have been successfully started.  
-For detailed usage instructions of CamFlow, please refer to the repository documentation: **[CamFlow User Guide](CamFlow_UserGuide.md)**.
+See [Background mode](CamFlow_UserGuide.md#background-mode) and [Upload diagnostics](CamFlow_UserGuide.md#upload-diagnostics).
 
 ---
 
@@ -924,7 +914,7 @@ If you lose the token, stop Sentinel and select **Reset administrator token** in
 | Default-mode visitor | Live view and basic status only |
 | Privacy-mode visitor | Login page only; video and status require administrator login |
 | Administrator | Configuration, recording, snapshots, logs, AI events, shutdown and device management |
-| Paired CamFlow | Image upload only, no management permissions |
+| Paired CamFlow | Uploads frames and reports its own status without management permissions |
 
 Select **Viewing mode** and click **Apply**. Changing the mode saves the current configuration even with Autosave off. Privacy mode stops existing anonymous streams; it cannot recall images already viewed or saved.
 
@@ -934,15 +924,31 @@ Authentication does not encrypt transport. Default HTTP is for trusted LANs, not
 
 #### 4.3.9. Camera Pairing and Revocation
 
-1. Sign in as administrator and click **Add CamFlow**.
-2. Enter the 8-character code in the phone's Settings together with its server address and device name.
-3. Tap **Pair / Re-pair**, then **Save**, and enable **Ingest** in Dashboard.
+1. Open **Administrator → Add CamFlow**. The QR code contains the LAN address and a one-use code. The countdown starts at five minutes. Generating another code invalidates the previous one.
+2. If **QR address** appears, select the PC address reachable from the phone and use the newly generated code. You can also enter the address and code manually. [Pair the phone](CamFlow_UserGuide.md#camera-pairing) and check the name in the device list. Keep the administrator token on the PC.
+3. **Revoke** blocks this phone's uploads and status reports. **Forget this PC** removes only the phone's local credential. Pair again to resume.
 
-Codes are single-use and expire after 5 minutes; generating a new code replaces the previous one. Never enter the administrator token on the phone. Follow the [CamFlow pairing guide](CamFlow_UserGuide.md#camera-pairing) for phone-side operations.
+Android Keystore protects the credential for the saved server address. The credential is excluded from backups. Sentinel stores only a device-token hash.
 
-Android Keystore encrypts each device credential, binds it to its server address and excludes it from backups. The server stores only device-token hashes. Click **Revoke** for an individual camera to invalidate its credential. Changing servers, clearing local credentials or revocation requires pairing again.
+> If the phone shows **Ready** but the administrator list is empty, check the PC's [data directory](#sec52). Each directory has its own pairings. Pair again when using a new directory and enable **Ingest** after each service start. See [connection checks](CamFlow_UserGuide.md#connection-check).
 
-Multiple paired phones share one frame buffer; they do not create independent camera feeds. See [upload diagnostics](CamFlow_UserGuide.md#upload-diagnostics) for rejected or stalled uploads.
+<a id="device-status"></a>
+
+##### 4.3.9.1. Camera Status in the Administrator Panel
+
+The status line below **Live View** identifies the phone whose frame was last accepted. Expand **Administrator** to see each paired device's lens, screen, battery and charging state, background setting, app version, last contact, last frame, received frame rate and dimensions. Visitors cannot see device details.
+
+| Status | What to check |
+|---|---|
+| Paired · No active session | Start the camera on the phone. Pairing alone does not establish that it is online. |
+| Live · Screen off | Frames are arriving while the phone reports its screen is off. |
+| Online · No new frames | Status reports are arriving. Check the camera and the [frame freshness threshold](#frame-freshness). |
+| Ingest off | Select **Enable Ingest** to accept frames. |
+| Device details unavailable | The phone uses an older client or its last report is over 35 seconds old. Images may still arrive. |
+| Last contact lost | Neither a frame nor a report arrived in the last 35 seconds. Check the phone and connection. |
+| Stopped | The phone reported the end of its session. Start again on the phone. |
+
+All phones share one stream for Live View, recording and AI. An alert appears when different phones send frames within ten seconds. Stop the other phones to keep a single source.
 
 ---
 
@@ -1651,13 +1657,12 @@ Only output one JSON object. Do not output markdown or extra explanations.
 The Sentinel system consists of **PC-side service program + Web Dashboard + Android CamFlow client**.  
 The current version information is as follows:
 
-- **Sentinel (PC + Dashboard) Version**: v1.1.7
-- **CamFlow (Android source) Version**: v1.1.2
-- **Bundled CamFlow APK Version**: v1.1.2 (debug-signed)
-- **Documentation Version**: v1.1.7
-- **Last Updated**: 2026-11-25
+- **Sentinel (PC + Dashboard) Version**: v1.1.8
+- **CamFlow (Android) Version**: v1.2.0
+- **Documentation Version**: v1.1.8
+- **Last Updated**: 2026-12-22
 
-The Dashboard footer shows the current PC version. Continue using **CamFlow v1.1.2** with this PC release.
+The Dashboard footer shows the current PC version. Use **CamFlow v1.2.0** for [phone status](#device-status) and ordered uploads.
 
 ---
 
@@ -1670,26 +1675,27 @@ The Dashboard footer shows the current PC version. Continue using **CamFlow v1.1
 | Windows desktop | `%LOCALAPPDATA%\Sentinel` |
 | `python server.py` | Project root |
 
-Each data folder holds its own settings, paired cameras, logs and default `recordings` directory. To use an existing installation in the desktop app, stop the old service and open Sentinel with `--data-dir` pointing to its data folder. See the [Windows desktop guide](docs/Sentinel_Desktop.md#data-and-existing-installations) for an example.
+Each data folder has its own settings, administrator token, paired devices, logs and default `recordings` directory. Both Windows launchers share the same default folder. Upgrading the Windows package leaves these data in place.
+
+To switch from `server.py` to the desktop app, stop the old service first. To keep your pairings, use `--data-dir` with the original project root containing `app\config`. For example, open PowerShell in the extracted `Sentinel` folder and run the following command.
+
+```powershell
+.\Sentinel.exe --data-dir "C:\Projects\CCTV-Smartphone-AI-Monitoring"
+```
+
+You can also append the arguments to the EXE path in the shortcut’s **Target** field. Quote paths containing spaces. `Sentinel.cmd` accepts the same options. A relative **Output Root** starts in the data folder. Absolute paths stay unchanged.
+
+Use `--port 8001` to change the port and update the address on the phone. Using `--host 127.0.0.1` limits access to the PC and prevents phones from connecting over the LAN.
 
 ---
 
 <a id="sec53"></a>
 
-### 5.3. Roadmap [⌃](#top)
+### 5.3. Updates and Plans [⌃](#top)
 
-Possible future improvements include:
+This version supports [QR pairing](#camera-pairing), [background streaming](CamFlow_UserGuide.md#background-mode) and [phone status](#device-status). The next priority is to support more platforms and operating systems.
 
-- **Security Mechanisms**
-  - HTTPS deployment and separate viewer accounts (administrator authentication and device pairing ship in v1.1.4)
-
-- **Transmission Performance**
-  - Replace some HTTP polling or MJPEG mechanisms with WebSocket / WebRTC (reduce latency and resource consumption)
-  - Adaptive frame rate / resolution control (dynamic tuning based on network and CPU conditions)
-
-- **AI Integration**
-  - Expand pluggable model interfaces (OpenAI / local vision models / other platforms)
-  - More refined event aggregation and rule engines (reduce false positives / false negatives)
+See the [update log in Issue #2](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2) for completed features and plans by version.
 
 ---
 

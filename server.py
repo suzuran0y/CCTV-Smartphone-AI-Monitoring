@@ -2,7 +2,6 @@
 import argparse
 import json
 import os
-import socket
 import sys
 import threading
 from pathlib import Path
@@ -18,6 +17,7 @@ from app.core.instance_lock import instance_lock
 from app.core.logger import setup_logger
 from app.core.runtime import RecorderRuntime
 from app.core.upload_stats import UploadStats
+from app.net.lan import camera_addresses
 from app.recorder.recorder_worker import start_record_thread, stop_recorder
 from app.version import SENTINEL_VERSION
 from app.web.webapp import create_app
@@ -28,15 +28,6 @@ APP_CONFIG_DIR = os.path.join(BASE_DIR, "app", "config")
 SERVER_LOG_PATH = os.path.join(LOG_DIR, "server.log")
 AI_EVENTS_PATH = os.path.join(LOG_DIR, "ai_events.jsonl")
 CONFIG_PATH = os.path.join(APP_CONFIG_DIR, "config.json")
-
-
-def get_local_ip():
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-        try:
-            sock.connect(("8.8.8.8", 80))
-            return sock.getsockname()[0]
-        except OSError:
-            return "127.0.0.1"
 
 
 def desktop_event(event, **fields):
@@ -100,9 +91,11 @@ def run_service(args, config_dir, config_path, log_path, events_path):
 
     app.config["SERVER_SHUTDOWN"] = http_server.shutdown
     port = http_server.server_port
-    local_ip = "127.0.0.1" if args.host == "127.0.0.1" else get_local_ip()
-    if local_ip != "127.0.0.1":
-        app.config["CAMFLOW_ADDRESS"] = f"{local_ip}:{port}"
+    bind_ip = http_server.server_address[0]
+    addresses = camera_addresses(bind_ip, port)
+    app.config["CAMFLOW_ADDRESS"] = addresses[0] if addresses else None
+    app.config["CAMFLOW_ADDRESSES"] = addresses
+    lan = app.config["CAMFLOW_ADDRESS"] or ""
     if desktop:
         app.config.update(DESKTOP_ORIGIN=f"http://127.0.0.1:{args.desktop_shell_port}",
                           DESKTOP_DASHBOARD_HOST=f"127.0.0.1:{port}")
@@ -112,17 +105,22 @@ def run_service(args, config_dir, config_path, log_path, events_path):
             raise RuntimeError("Cannot save startup configuration.")
         threads["record"] = start_record_thread(cfg_store, frame_buf, rec_rt, logger, stop_event)
         threads["ai"] = start_ai_monitor_thread(cfg_store, frame_buf, ai_rt, event_store, logger, stop_event)
-        local_url = f"http://127.0.0.1:{port}/"
+        local_host = "127.0.0.1" if bind_ip == "0.0.0.0" else bind_ip
+        if ":" in local_host:
+            local_host = f"[{local_host}]"
+        local_url = f"http://{local_host}:{port}/"
         if desktop:
             def wait_for_parent():
                 # EOF means Stop or parent exit. Control never travels over the LAN.
                 sys.stdin.read(1)
                 http_server.shutdown()
             threading.Thread(target=wait_for_parent, name="desktop-control", daemon=True).start()
-            desktop_event("ready", url=local_url, lan=f"{local_ip}:{port}")
+            desktop_event("ready", url=local_url, lan=lan)
         else:
+            connection = (f" LAN Web: http://{lan}/\n CamFlow: {lan}" if lan
+                          else " CamFlow: no LAN address detected")
             print(f"Sentinel v{SENTINEL_VERSION} Server Started\n Dashboard: {local_url}\n"
-                  f" LAN Web: http://{local_ip}:{port}/\n CamFlow: {local_ip}:{port}\n"
+                  f"{connection}\n"
                   " Default ingest: OFF (enable in dashboard)", flush=True)
         http_server.serve_forever()
     except KeyboardInterrupt:

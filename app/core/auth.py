@@ -10,6 +10,7 @@ from pathlib import Path
 
 from flask import g, jsonify, request
 from werkzeug.security import check_password_hash, generate_password_hash
+from app.core.camflow import CameraRegistry, pairing_qr
 
 
 def digest(value):
@@ -125,8 +126,11 @@ class AuthStore:
             return {"device_id": device_id, "device_token": token}
 
     def device_valid(self, token):
+        return bool(self.device(token))
+
+    def device(self, token):
         with self.connect() as db:
-            return bool(token and db.execute("SELECT 1 FROM devices WHERE hash=?", (digest(token),)).fetchone())
+            return token and db.execute("SELECT id, name FROM devices WHERE hash=?", (digest(token),)).fetchone()
 
     def devices(self):
         with self.connect() as db:
@@ -140,6 +144,7 @@ class AuthStore:
 
 def install_auth(app, store, cfg_store):
     cookie = "sentinel_session"
+    cameras = app.extensions["camflow"] = CameraRegistry(store)
 
     def error(message, code):
         return jsonify(ok=False, error=message), code
@@ -155,11 +160,13 @@ def install_auth(app, store, cfg_store):
                 return error("cross-origin request denied", 403)
             if request.headers.get("X-Sentinel-Request") != "1":
                 return error("X-Sentinel-Request header required", 403)
-        if path == "/upload":
+        if path in ("/upload", "/api/camflow/status"):
             authorization = request.headers.get("Authorization", "")
             token = authorization[7:] if authorization.startswith("Bearer ") else ""
-            if not store.device_valid(token):
-                return error("device pairing required; use CamFlow 1.1.2", 401)
+            g.device = store.device(token)
+            if not g.device:
+                return jsonify(ok=False, code="pair_again", error="device pairing required"), 401
+            g.device_token = token
             return None
         public = {"/", "/dashboard", "/ping", "/api/version", "/api/auth/status",
                   "/api/auth/login", "/api/devices/pair"}
@@ -229,7 +236,29 @@ def install_auth(app, store, cfg_store):
 
     @app.post("/api/devices/pairing-code")
     def pairing_code():
-        return jsonify(ok=True, code=store.pairing_code(), expires_in=300)
+        address = app.config.get("CAMFLOW_ADDRESS")
+        addresses = app.config.get("CAMFLOW_ADDRESSES", [address] if address else [])
+        if request.is_json:
+            data = request.get_json(silent=True)
+            if not isinstance(data, dict) or ("address" in data and data["address"] not in addresses):
+                return error("Choose a listed PC address.", 400)
+            address = data.get("address", address)
+        code = store.pairing_code()
+        response = jsonify(ok=True, code=code, expires_in=300, address=address,
+                           addresses=addresses, qr=pairing_qr(address, code))
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.post("/api/camflow/status")
+    def camera_status():
+        if request.content_length is None or request.content_length > 4096:
+            return error("invalid status size", 413)
+        issue = cameras.report(g.device, g.device_token, request.get_json(silent=True))
+        if issue:
+            code, status = issue
+            return jsonify(ok=False, code=code), status, ({"Retry-After": "10"} if status == 429 else {})
+        return jsonify(ok=True, ingest_enabled=bool(cfg_store.get_copy().get("ingest_enabled")),
+                       interval_sec=10)
 
     @app.post("/api/devices/pair")
     def pair_device():
@@ -246,8 +275,12 @@ def install_auth(app, store, cfg_store):
 
     @app.get("/api/devices")
     def devices():
-        return jsonify(ok=True, devices=store.devices())
+        return jsonify(ok=True, devices=cameras.devices(cfg_store.get_copy()))
 
     @app.delete("/api/devices/<device_id>")
     def revoke_device(device_id):
-        return jsonify(ok=True) if store.revoke(device_id) else error("device not found", 404)
+        with store.lock:
+            if not store.revoke(device_id):
+                return error("device not found", 404)
+            cameras.forget(device_id)
+            return jsonify(ok=True)
