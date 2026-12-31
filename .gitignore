@@ -10,6 +10,9 @@ __pycache__/
 venv/
 .env/
 .env.*
+/.env
+!/.env.example
+/sentinel-data/
 .venv/
 
 # IDE configuration files

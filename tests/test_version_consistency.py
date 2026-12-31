@@ -34,6 +34,15 @@ def test_runtime_versions_match_android_build_and_readmes():
         assert f"v{CAMFLOW_SOURCE_VERSION}" in readme
         assert CAMFLOW_APK_PATH in readme
         assert RELEASE_DATE in readme
+        for anchor in ("linux-compose", "linux-start", "linux-backup"):
+            assert f'<a id="{anchor}"></a>' in readme
+        assert "docker compose exec sentinel python admin.py" in readme
+
+    for guide_name in ("CamFlow_UserGuide.md", "CamFlow_UserGuide_CN.md"):
+        guide = (ROOT / guide_name).read_text(encoding="utf-8")
+        assert f"v{SENTINEL_VERSION}" in guide
+        assert f"v{CAMFLOW_SOURCE_VERSION}" in guide
+        assert RELEASE_DATE in guide and "#linux-start" in guide
 
     dashboard = (ROOT / "app/web/templates/dashboard.html").read_text(encoding="utf-8")
     assert 'id="pairingQR"' in dashboard

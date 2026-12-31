@@ -38,7 +38,7 @@ jobs:
       - name: Run tests
         run: python -m pytest -q
       - name: Compile Python sources
-        run: python -m compileall -q app server.py sentinel_desktop.py tests
+        run: python -m compileall -q app deploy server.py sentinel_desktop.py tests
       - name: Check dashboard JavaScript syntax
         run: |
           node --check app/web/static/dashboard.js
@@ -46,6 +46,24 @@ jobs:
           node --check app/web/static/media.js
           node --check app/web/static/desktop-theme.js
           node --check app/desktop/static/shell.js
+
+  compose:
+    name: Linux x64 / Docker Compose
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Build from source and test the isolated Compose deployment
+        env:
+          SENTINEL_TEST_COMPOSE: "1"
+        run: |
+          docker compose version
+          python -m pip install -r deploy/requirements.txt requests "pytest>=7,<9"
+          python -m pytest -q tests/compose_smoke.py --tb=short
 
   android:
     name: Android unit tests

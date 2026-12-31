@@ -1,0 +1,27 @@
+# Thanks to @COCONUTwwater for the original deployment proposal (PR #1).
+services:
+  sentinel:
+    build: .
+    user: "${SENTINEL_UID:-1000}:${SENTINEL_GID:-1000}"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TZ: "${TZ:-Asia/Shanghai}"
+      SENTINEL_LAN_IP: "${SENTINEL_LAN_IP:?Set SENTINEL_LAN_IP in .env to the Linux host LAN IPv4}"
+      SENTINEL_PORT: "${SENTINEL_PORT:-8000}"
+    ports:
+      - host_ip: "${SENTINEL_LAN_IP:?Set SENTINEL_LAN_IP in .env to the Linux host LAN IPv4}"
+        published: "${SENTINEL_PORT:-8000}"
+        target: 8000
+    volumes:
+      - type: bind
+        source: ./sentinel-data
+        target: /data
+        bind:
+          create_host_path: false
+    stop_grace_period: 30s
+    restart: "no"

@@ -4,7 +4,7 @@
 
 [![Version](https://img.shields.io/badge/version-v1.2.0-black)](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-green)](#sec13)
-[![Sentinel](https://img.shields.io/badge/Sentinel-v1.1.8-blue)](README_CN.md)
+[![Sentinel](https://img.shields.io/badge/Sentinel-v1.1.9-blue)](README_CN.md)
 [![Protocol](https://img.shields.io/badge/CamFlow-protocol%201-orange)](#sec42)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey)](#sec54)
 <br>
@@ -78,7 +78,7 @@ CamFlow 将 Android 手机变成 [Sentinel](README_CN.md) 的摄像头。手机�
 
 ### 1.3. 安装与升级 [⌃](#top)
 
-1. 先在 PC 上[启动 Sentinel](README_CN.md#sec41)。Windows x64 用户可下载 [Sentinel v1.1.8 目录包](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.8/Sentinel-v1.1.8-Windows-x64.zip)，按[Windows 部署步骤](README_CN.md#windows-install)操作。
+1. 先[启动 Sentinel](README_CN.md#sec41)。Windows x64 用户可下载 [Sentinel v1.1.9 目录包](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.9/Sentinel-v1.1.9-Windows-x64.zip)，按 [Windows 部署步骤](README_CN.md#windows-install)操作。使用常开的 Linux 主机时，按 [Docker Compose 部署步骤](README_CN.md#linux-compose)启动服务。
 2. 在 Android 8.0 或更高版本的手机上下载 [CamFlow v1.2.0](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/camflow-v1.2.0/CamFlow-v1.2.0.apk)，也可以从仓库复制[配套 APK](PhoneCamSender/CamFlow-v1.2.0.apk)。打开 APK，仅对可信来源允许安装。
 3. 从 v1.1.2 升级时直接覆盖安装，保留原配对和三项画质参数。签名不匹配时请先检查安装包来源。卸载会移除本机凭据。
 
@@ -111,6 +111,8 @@ CamFlow 将 Android 手机变成 [Sentinel](README_CN.md) 的摄像头。手机�
 1. 在 Dashboard 展开 **Administrator**，点击 **Add CamFlow**。若出现 **QR address**，选择手机能访问的 PC 地址。切换地址会生成新码。只有最新的二维码和对应的 8 位配对码有效，5 分钟内可用一次。
 2. 手机点击 **Scan QR code**，允许使用摄像头，对准 PC 二维码。扫描在手机上完成，只填入地址和配对码。
 3. 手动配对时，在 **PC address** 输入 Dashboard 副标题旁的地址，例如 `192.168.1.10:8000`，再填写 **One-use code**。省略端口时默认使用 8000。使用 HTTPS 时请写明协议和端口。
+
+   使用 [Linux 主机](README_CN.md#linux-start)时，**PC address** 填主机局域网 IP 和发布端口，例如 `192.168.1.20:8888`。扫码后也请核对该地址。更改地址或端口后需重新配对。
 4. 核对地址，在 **Device name** 填写容易辨认的名称，例如 `Front door`。点击 **Pair with PC**，成功后自动保存并返回待机页。
 
 手机显示 **Ready** 后，在 PC 点击 **Enable Ingest**，再在手机点击 **Start camera**。确认手机显示 **Streaming**，并在 PC 的 **Live View** 中看到画面更新。每次重启 Sentinel 服务后都要重新开启 Ingest。
@@ -280,8 +282,8 @@ CamFlow
 ### 5.1. 配套版本 [⌃](#top)
 
 - **CamFlow**　v1.2.0 · Android 8.0+
-- **Sentinel**　v1.1.8 · [Dashboard](README_CN.md#sec43)
-- **文档日期**　2026-12-22
+- **Sentinel**　v1.1.9 · [Dashboard](README_CN.md#sec43)
+- **文档日期**　2027-01-01
 
 CamFlow v1.1.2 仍可向新版 PC 上传图像。新版 CamFlow 与 Sentinel v1.1.7 配合使用时可手动配对和上传图像。两端都更新后可使用扫码配对、完整设备状态和帧序检查。
 

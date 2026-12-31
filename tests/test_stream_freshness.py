@@ -1,6 +1,8 @@
 import concurrent.futures
+from datetime import datetime
 import threading
 from pathlib import Path
+from unittest.mock import patch
 
 import cv2
 import numpy as np
@@ -26,9 +28,17 @@ def test_frame_status_transition_and_snapshot_rejects_stale(system):
     assert admin.post('/api/snapshot').status_code == 409
     frame.set(np.zeros((64, 96, 3), np.uint8))
     assert visitor.get('/api/status').json['frame_state'] == 'live'
-    assert admin.post('/api/snapshot').status_code == 200
-    assert admin.post('/api/snapshot').status_code == 200
+    with patch("app.web.webapp.datetime") as clock:
+        clock.now.return_value = datetime(2026, 12, 31, 1, 2, 3, 123456)
+        assert admin.post('/api/snapshot').status_code == 200
+        frame.set(np.full((64, 96, 3), 255, np.uint8))
+        assert admin.post('/api/snapshot').status_code == 200
     assert len(list(Path(cfg.get_copy()['out_root']).glob('snapshots/*/*.jpg'))) == 2
+    items = admin.get('/api/media?kind=snapshots').json["items"]
+    assert len(items) == 2
+    images = [admin.get('/api/media/download', query_string={"kind": "snapshots", "path": i["path"]}).data
+              for i in items]
+    assert images[0] != images[1]
 
 
 def test_shared_jpeg_invalidates_on_new_frame_quality_clear_and_staleness():

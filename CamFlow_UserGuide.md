@@ -4,7 +4,7 @@
 
 [![Version](https://img.shields.io/badge/version-v1.2.0-black)](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-green)](#sec13)
-[![Sentinel](https://img.shields.io/badge/Sentinel-v1.1.8-blue)](README.md)
+[![Sentinel](https://img.shields.io/badge/Sentinel-v1.1.9-blue)](README.md)
 [![Protocol](https://img.shields.io/badge/CamFlow-protocol%201-orange)](#sec42)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey)](#sec54)
 <br>
@@ -78,7 +78,7 @@ You can pair multiple phones. They share one stream. The latest accepted frame f
 
 ### 1.3. Installation and Upgrades [⌃](#top)
 
-1. [Start Sentinel](README.md#sec41) on the PC. On Windows x64, download [Sentinel v1.1.8](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.8/Sentinel-v1.1.8-Windows-x64.zip) and follow the [Windows setup instructions](README.md#windows-install).
+1. [Start Sentinel](README.md#sec41) on the PC. On Windows x64, download [Sentinel v1.1.9](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.9/Sentinel-v1.1.9-Windows-x64.zip) and follow the [Windows setup instructions](README.md#windows-install). For an always-on Linux host, follow the [Docker Compose setup](README.md#linux-compose).
 2. On Android 8.0 or later, download [CamFlow v1.2.0](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/camflow-v1.2.0/CamFlow-v1.2.0.apk) or copy the [bundled APK](PhoneCamSender/CamFlow-v1.2.0.apk) from the repository. Open the APK and allow installation only from a trusted source.
 3. Install over v1.1.2 to retain the pairing and all three capture preferences. Check the source if Android reports a signing mismatch. Uninstalling removes the local credential.
 
@@ -111,6 +111,8 @@ Connect the phone and PC to the same trusted LAN. Use the **CamFlow** address on
 1. On Dashboard, open **Administrator** and select **Add CamFlow**. If **QR address** appears, select the PC address reachable from the phone. Changing it generates a new code. Only the latest QR code and its eight-character code are valid, for five minutes and one pairing.
 2. Tap **Scan QR code**, grant camera access and point the phone at the QR code. Scanning runs locally and fills in the address and code.
 3. For manual pairing, enter the address beside the Dashboard subtitle in **PC address**, for example `192.168.1.10:8000`, and fill in **One-use code**. The default port is 8000. Include the scheme and port for HTTPS.
+
+   For a [Linux host](README.md#linux-start), **PC address** is the host LAN IP and published port, for example `192.168.1.20:8888`. Check the same address after scanning. Pair again after changing the IP or port.
 4. Verify the address and choose a recognizable **Device name**, such as `Front door`. Tap **Pair with PC**. The app saves the pairing and returns to Ready.
 
 Once the phone shows **Ready**, select **Enable Ingest** on the PC and tap **Start camera** on the phone. Check that **Streaming** appears and the picture moves in **Live View**. When you restart Sentinel, enable Ingest again.
@@ -280,8 +282,8 @@ During capture the phone reports roughly every ten seconds. The PC uses its rece
 ### 5.1. Version Pairing [⌃](#top)
 
 - **CamFlow**　v1.2.0 · Android 8.0+
-- **Sentinel**　v1.1.8 · [Dashboard](README.md#sec43)
-- **Guide updated**　2026-12-22
+- **Sentinel**　v1.1.9 · [Dashboard](README.md#sec43)
+- **Guide updated**　2027-01-01
 
 CamFlow v1.1.2 can still upload to the updated PC. CamFlow v1.2.0 can pair manually and upload to Sentinel v1.1.7. Update both sides for QR pairing, full phone status and frame ordering.
 

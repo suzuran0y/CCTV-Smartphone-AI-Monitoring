@@ -10,6 +10,20 @@ LAN_NETWORKS = tuple(ipaddress.ip_network(cidr) for cidr in (
 ))
 
 
+def published_address(host, port):
+    """Validate the host endpoint published by Compose, independent of bridge IPs."""
+    try:
+        ip = ipaddress.IPv4Address(host)
+        if str(ip) != host or not any(ip in network for network in LAN_NETWORKS):
+            raise ValueError
+    except ValueError:
+        raise ValueError("Set SENTINEL_LAN_IP to the host's private LAN IPv4 address in .env.") from None
+    if not (1 <= len(port) <= 5 and port.isascii() and port.isdecimal()
+            and not port.startswith("0") and int(port) <= 65535):
+        raise ValueError("Set SENTINEL_PORT to one decimal port from 1 to 65535 in .env.")
+    return f"{ip}:{port}"
+
+
 def _local_addresses():
     try:
         entries = socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET, socket.SOCK_DGRAM)

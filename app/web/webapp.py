@@ -282,15 +282,24 @@ def create_app(cfg_store, frame_buf, stats, rec_rt, ai_rt, event_store, logger, 
         logger.info("recording stopped")
         return jsonify({"ok": True, "recording": False})
 
-    def _snapshot_path(base_root: str = "recordings"):
+    def _save_snapshot(base_root, jpeg):
         from app.recorder.storage import safe_root
         now = datetime.now()
         snap_root = str(safe_root(os.path.join(base_root, "snapshots")))
         day_dir = os.path.join(snap_root, now.strftime("%Y%m%d"))
         safe_root(day_dir)
         os.makedirs(day_dir, exist_ok=True)
-        fname = f"snapshot_{now.strftime('%Y%m%d_%H%M%S_%f')}.jpg"
-        return os.path.join(day_dir, fname)
+        stem = now.strftime("snapshot_%Y%m%d_%H%M%S_%f")
+        # The system clock can return the same timestamp for concurrent requests.
+        for suffix in range(1000):
+            path = os.path.join(day_dir, f"{stem}{suffix or ''}.jpg")
+            try:
+                with open(path, "xb") as output:
+                    output.write(jpeg)
+                return path
+            except FileExistsError:
+                continue
+        raise OSError("No available snapshot filename")
 
     @app.post("/api/system/shutdown")
     def api_system_shutdown():
@@ -346,14 +355,13 @@ def create_app(cfg_store, frame_buf, stats, rec_rt, ai_rt, event_store, logger, 
         if state != "live":
             return jsonify({"ok": False, "error": "no fresh frame", "frame_state": state}), 409
         base_root = str(cfg.get("out_root", "recordings"))
-        try:
-            path = _snapshot_path(base_root)
-        except (OSError, ValueError):
-            return jsonify(ok=False, error="snapshot directory unavailable"), 409
-
-        ok = cv2.imwrite(path, frame, [int(cv2.IMWRITE_JPEG_QUALITY), 92])
+        ok, jpeg = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 92])
         if not ok:
             return jsonify({"ok": False, "error": "write failed"}), 500
+        try:
+            path = _save_snapshot(base_root, jpeg)
+        except (OSError, ValueError):
+            return jsonify(ok=False, error="snapshot directory unavailable"), 409
 
         logger.info(f"snapshot saved: {path}")
         return jsonify({"ok": True, "path": path})

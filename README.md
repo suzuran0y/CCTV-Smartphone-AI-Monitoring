@@ -4,15 +4,17 @@
 
 [![GitHub stars](https://img.shields.io/github/stars/suzuran0y/CCTV-Smartphone-AI-Monitoring?style=social)](#stars)
 [![GitHub forks](https://img.shields.io/github/forks/suzuran0y/CCTV-Smartphone-AI-Monitoring?style=social)](#stars)
-[![Version](https://img.shields.io/badge/version-v1.1.8-black)](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)
+[![Version](https://img.shields.io/badge/version-v1.1.9-black)](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)
 [![Python](https://img.shields.io/badge/python-3.9%2B-yellow)](https://www.python.org/)
+[![Windows 10/11 x64](https://img.shields.io/badge/Windows-10%2F11%20x64-0078D4)](#windows-install)
+[![Linux Ubuntu 24.04 x86_64](https://img.shields.io/badge/Linux-Ubuntu%2024.04%20x86__64-E95420?logo=ubuntu&logoColor=white)](#linux-compose)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-green)](CamFlow_UserGuide.md)
 <br>
 [🇺🇸 English](README.md) | [🇨🇳 中文](README_CN.md)
 
 This project has been featured by ruanyf's [weekly](#CR), xuanli199's [Tech Review](#CR), and Треугольник's [Open Source](#CR). We sincerely appreciate their recognition and support.
 
-🚀 Latest Update (ongoing): [v1.1.8 — 2026-12-22](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)
+🚀 Latest update · [v1.1.9 — 2027-01-01](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)
 
 Sentinel is a distributed real-time vision system framework for local area networks (LAN).
 
@@ -58,6 +60,7 @@ This project can be used both as a lightweight local monitoring system and as an
   - [3.1. Environment Requirements](#sec31)
   - [3.2. Get the Source Code](#sec32)
   - [3.3. PC-side Deployment](#sec33)
+    - [3.3.4. Linux Home Server (Docker Compose)](#linux-compose)
   - [3.4. Android-side Deployment](#sec34)
 
 - [4. Run the Project](#sec4)
@@ -71,7 +74,7 @@ This project can be used both as a lightweight local monitoring system and as an
 - [5. Version Information & Notes](#sec5)
   - [5.1. System Version](#sec51)
   - [5.2. Data Locations](#sec52)
-  - [5.3. Updates and Plans](#sec53)
+  - [5.3. Version Updates](#sec53)
   - [5.4. Usage & License](#sec54)
 
 ---
@@ -410,10 +413,11 @@ If you have ideas, improvements, or bug fixes, feel free to open a PR or submit 
 
 | Device | Download | First steps |
 |---|---|---|
-| Windows x64 PC | [Sentinel v1.1.8 ZIP](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.8/Sentinel-v1.1.8-Windows-x64.zip) | Extract the entire folder, open `Sentinel.exe` and select [Start Sentinel](#desktop-start). |
+| Windows x64 PC | [Sentinel v1.1.9 ZIP](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.9/Sentinel-v1.1.9-Windows-x64.zip) | Extract the entire folder, open `Sentinel.exe` and select [Start Sentinel](#desktop-start). |
+| Linux home server | [Source code](#sec32) | Deploy with [Docker Compose](#linux-compose) and open Dashboard in a browser. |
 | Android phone | [CamFlow v1.2.0 APK](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/camflow-v1.2.0/CamFlow-v1.2.0.apk) | [Install CamFlow](#sec34) and [pair with the PC](#camera-pairing). |
 
-With these downloads you can skip the source setup. To run from source, [get the repository](#sec32) and follow the [PC setup instructions](#sec33).
+The Windows ZIP and Android APK work without a source checkout. For the command line, desktop launcher or Linux container, [get the source](#sec32) and choose a [deployment method](#sec33).
 
 ### Project Structure 📂
 
@@ -424,6 +428,10 @@ Sentinel/
 ├── README.md                     # Project documentation
 ├── CamFlow_UserGuide.md          # Android user guide
 ├── requirements.txt              # Dependency installation list
+├── Dockerfile                    # Linux service image
+├── compose.yaml                  # Ports, data mount and shutdown policy
+├── .env.example                  # Host configuration example
+├── deploy/                       # Container dependencies and administrator command
 ├── version.properties            # Shared version metadata for PC, Android, and documentation
 ├── Sentinel.cmd                  # First-run setup and graphical launcher generation
 ├── Sentinel.exe                  # Locally generated Windows launcher (ignored by Git)
@@ -517,6 +525,7 @@ Sentinel/
 |---|---|
 | [Windows desktop](#windows-install) | Windows 10 or 11 x64 with Microsoft Edge WebView2 Runtime. The ZIP includes Python. For the source launcher, install Python 3.12. |
 | Command-line server | Windows, macOS or Linux with Python 3.9 or later. |
+| [Linux home server](#linux-compose) | Ubuntu 24.04 x86_64 with Docker Engine and the Compose plugin. Python runs inside the container. |
 | CamFlow | Android 8.0 or later with camera access. Connect the phone and PC to the same trusted LAN. |
 
 ---
@@ -525,7 +534,7 @@ Sentinel/
 
 ### 3.2. Obtain the Project Source Code [⌃](#top)
 
-Execute in the cmd terminal:
+Run the following commands in a terminal.
 
 ```bash
 git clone https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring.git
@@ -538,7 +547,7 @@ cd CCTV-Smartphone-AI-Monitoring
 
 ### 3.3. PC-side Deployment [⌃](#top)
 
-For the Windows desktop app, go directly to [Windows Desktop](#windows-install). Steps 3.3.1 and 3.3.2 cover the command-line server.
+Go directly to [Windows Desktop](#windows-install) or [Linux Home Server](#linux-compose) for those setups. Steps 3.3.1 and 3.3.2 cover the command-line server.
 
 #### 3.3.1. Create a Virtual Environment (Recommended)
 
@@ -575,7 +584,7 @@ volcengine-python-sdk[ark]     # AI module dependency
 
 #### 3.3.3. Windows Desktop
 
-**Windows x64 package**　Extract [Sentinel v1.1.8](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.8/Sentinel-v1.1.8-Windows-x64.zip) to a new folder. Keep `Sentinel.exe` and `_internal` together. Double-click the EXE to [start the service](#desktop-start). When upgrading, close the previous version first and [reuse the data directory](#sec52) to keep settings and pairings.
+**Windows x64 package**　Extract [Sentinel v1.1.9](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.9/Sentinel-v1.1.9-Windows-x64.zip) to a new folder. Keep `Sentinel.exe` and `_internal` together. Double-click the EXE to [start the service](#desktop-start). When upgrading, close the previous version first and [reuse the data directory](#sec52) to keep settings and pairings.
 
 **From source**　Install Python 3.12 and double-click [Sentinel.cmd](Sentinel.cmd) in the project root. Accept the first-run prompt to prepare `.venv` and install the desktop dependencies. Setup also generates **Sentinel.exe** with the camera icon in the project root. After setup, double-click this EXE to open Sentinel without a command window. If dependencies are missing, the launcher prompts you to run Sentinel.cmd again.
 
@@ -601,11 +610,49 @@ Open `Sentinel.exe` from the new `.local-validation\desktop-build-*\dist\Sentine
 
 ---
 
+<a id="linux-compose"></a>
+
+#### 3.3.4. Linux Home Server (Docker Compose)
+
+Run Sentinel on an always-on Linux host. Your phone can keep uploading when your everyday PC is off, and you can manage Sentinel from a browser on the same LAN. This setup targets one instance on Ubuntu 24.04 x86_64 with [Docker Engine and the Compose plugin](https://docs.docker.com/engine/install/ubuntu/). ARM, vendor NAS packages and public Internet access are outside this setup.
+
+[Get the source](#sec32) on the host and open the folder containing `compose.yaml`. Run these commands once as a non-root user with Docker access.
+
+```bash
+docker compose version
+ip -4 addr
+id -u
+id -g
+cp -n .env.example .env
+mkdir -m 700 sentinel-data
+```
+
+Edit `.env` to match your network and account.
+
+| Setting | Example | How to choose |
+| --- | --- | --- |
+| `SENTINEL_LAN_IP` | `192.168.1.20` | Required. Use the host interface reachable from the phone in the 10.x, 172.16–31.x or 192.168.x private ranges. Avoid Docker bridges and VPNs. |
+| `SENTINEL_PORT` | `8888` | An available TCP port on the host. The default is `8000`. The container always listens on `8000`. |
+| `SENTINEL_UID`, `SENTINEL_GID` | `1000`, `1000` | Enter the results of `id -u` and `id -g` respectively. This account needs read and write access to `sentinel-data`. |
+| `TZ` | `Asia/Shanghai` | Used for log timestamps and media filenames. Media date filters use the browser’s local time. |
+
+```bash
+docker compose up -d --build
+docker compose ps
+docker compose exec sentinel python admin.py
+```
+
+Compose builds the image from your checkout. The last command creates the first administrator token in the running container and displays it once in your terminal. Store it securely. Regular container logs do not contain the token. Skip this command if you already have an administrator. To replace a lost token, run `docker compose exec sentinel python admin.py --reset` on the host. This invalidates the previous token, administrator sessions and unused pairing codes. Paired phones stay registered.
+
+Continue to [Dashboard and pairing](#linux-start). Use a trusted LAN only, restrict access on the host and router, and keep the HTTP port off the public Internet. Thanks to [@COCONUTwwater for the original Docker proposal in PR #1](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/pull/1).
+
+---
+
 <a id="sec34"></a>
 
 ### 3.4. Android-side Deployment [⌃](#top)
 
-**Compatibility:** install Sentinel v1.1.8 first, then [CamFlow v1.2.0](PhoneCamSender/CamFlow-v1.2.0.apk). Update the existing app in place to keep its pairing and capture preferences. CamFlow v1.1.2 can still upload images without phone status reports. Earlier unauthenticated clients cannot upload.
+**Compatibility**　[CamFlow v1.2.0](PhoneCamSender/CamFlow-v1.2.0.apk) works with Sentinel v1.1.9 on both Windows and Linux. Phones already running v1.2.0 need no update. Update an older app in place to keep its pairing and capture preferences. CamFlow v1.1.2 can still upload images without phone status reports. Earlier unauthenticated clients cannot upload.
 
 The Android application CamFlow is responsible for camera capture and image upload.  
 The application source code is located in the repository path:
@@ -672,6 +719,19 @@ python server.py
 ```
 
 Open the **Dashboard** address printed in the terminal on the PC. The terminal displays the administrator token on first startup. Other devices on the same network can open the **LAN Web** address in a browser. For the phone app, use the address labeled **CamFlow**.
+
+---
+
+<a id="linux-start"></a>
+
+#### 4.1.3. Access and Control on Linux
+
+1. After [first setup](#linux-compose), open `http://192.168.1.20:8888/` in your browser using your host IP and published port. Sign in through the top access panel and select **Add CamFlow**.
+2. Scan the QR code or type the same address shown at the top, `192.168.1.20:8888`, and the pairing code. Keep the host address stable. After an IP or port change, apply the settings with `docker compose up -d` and pair again under **Settings → Pair with another PC** on the phone.
+3. After every service start, select **Enable Ingest** and tap **Start camera** on the phone. Start recording separately if needed. [Default and privacy modes](#privacy-mode) apply to visitors.
+4. Select **Shutdown** in Dashboard or run `docker compose stop` on the host. Wait for the last recording to close and the service to exit before [backup or upgrade](#linux-backup). Automatic restart is off. Run `docker compose up -d` after shutdown or a host reboot.
+
+**Troubleshooting**　Open `http://192.168.1.20:8888/ping` on the phone and look for `OK`. On timeout, check the LAN, Wi-Fi isolation, firewall and port availability. Use `docker compose config` to check the effective IP and port. Shell variables can override `.env`. If the container exits, run `docker compose logs --tail=50 sentinel`. For mount or permission errors, check the folder, UID/GID and free space before changing any data.
 
 ---
 
@@ -899,7 +959,7 @@ Adjust these fields in Settings and click **Apply** as an administrator; enablin
 
 #### 4.3.7. Administrator Access and Token Recovery
 
-Expand the access panel at the top and enter the administrator token shown once by the PC on first startup. The panel starts collapsed on every page load and closes after a successful sign-in.
+Expand the top access panel and enter the token shown on first desktop or command-line startup. For Linux containers, [issue or reset the token](#linux-compose) on the host. The panel starts collapsed and closes after sign-in.
 
 By default, an administrator session lasts up to 8 hours. On a trusted device, reopen the access panel after signing in and select **Remember this device for 30 days** to stay signed in when reopening the same browser or desktop app. Select **Stop remembering this device** to turn this off, or **Log out** to end the session immediately. Resetting the administrator token ends all administrator sessions.
 
@@ -1657,10 +1717,10 @@ Only output one JSON object. Do not output markdown or extra explanations.
 The Sentinel system consists of **PC-side service program + Web Dashboard + Android CamFlow client**.  
 The current version information is as follows:
 
-- **Sentinel (PC + Dashboard) Version**: v1.1.8
+- **Sentinel (PC + Dashboard) Version**: v1.1.9
 - **CamFlow (Android) Version**: v1.2.0
-- **Documentation Version**: v1.1.8
-- **Last Updated**: 2026-12-22
+- **Documentation Version**: v1.1.9
+- **Last Updated**: 2027-01-01
 
 The Dashboard footer shows the current PC version. Use **CamFlow v1.2.0** for [phone status](#device-status) and ordered uploads.
 
@@ -1674,6 +1734,7 @@ The Dashboard footer shows the current PC version. Use **CamFlow v1.2.0** for [p
 | --- | --- |
 | Windows desktop | `%LOCALAPPDATA%\Sentinel` |
 | `python server.py` | Project root |
+| Docker Compose | Host `./sentinel-data` → container `/data`. See [backup and restore](#linux-backup). |
 
 Each data folder has its own settings, administrator token, paired devices, logs and default `recordings` directory. Both Windows launchers share the same default folder. Upgrading the Windows package leaves these data in place.
 
@@ -1689,13 +1750,34 @@ Use `--port 8001` to change the port and update the address on the phone. Using 
 
 ---
 
+<a id="linux-backup"></a>
+
+#### 5.2.1. Linux Backup, Upgrade and Restore
+
+The container runs with `--data-dir /data`. The entire folder maps to `./sentinel-data` on the host. It contains settings, the administrator token hash and pairings in `app/config`, logs in `log`, and videos, the recording index and snapshots in `recordings` by default. Keep **Output Root** relative. Check any old absolute paths and external media separately before upgrading, as they may fall outside the mount.
+
+**Offline backup**　Save your settings in Dashboard. Run the following commands from the project root, checking that the service has stopped before archiving. Keep the archive private because it contains sensitive settings and images.
+
+```bash
+docker compose stop
+docker compose ps -a
+umask 077
+tar -czf "../sentinel-$(date +%Y%m%d-%H%M%S).tar.gz" .env sentinel-data
+```
+
+**Upgrade**　Keep `.env` and `sentinel-data`, update the source and run `docker compose up -d --build`. Sign in with your existing token and check your paired devices and [recordings and snapshots](#media-library). Phones can reuse their pairing at the same address.
+
+**Restore**　Stop the old instance. Use a fresh checkout with no existing `.env` or `sentinel-data`. From its root, run `tar -xzf ../sentinel-YYYYMMDD-HHMMSS.tar.gz` using your archive name. Check folder ownership, permissions, host IP and port before running `docker compose up -d --build`. Restoring also restores access as of the backup date. Revoke any devices removed since the backup again. If you changed the administrator token after the backup, reset it again.
+
+---
+
 <a id="sec53"></a>
 
-### 5.3. Updates and Plans [⌃](#top)
+### 5.3. Version Updates [⌃](#top)
 
-This version supports [QR pairing](#camera-pairing), [background streaming](CamFlow_UserGuide.md#background-mode) and [phone status](#device-status). The next priority is to support more platforms and operating systems.
+Sentinel v1.1.9 adds [Docker Compose deployment on Linux home servers](#linux-compose), improves the pairing QR display and prevents rapid snapshots from overwriting each other.
 
-See the [update log in Issue #2](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2) for completed features and plans by version.
+See the [update log in Issue #2](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2) for the full version history.
 
 ---
 

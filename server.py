@@ -2,6 +2,8 @@
 import argparse
 import json
 import os
+import signal
+import sqlite3
 import sys
 import threading
 from pathlib import Path
@@ -17,7 +19,7 @@ from app.core.instance_lock import instance_lock
 from app.core.logger import setup_logger
 from app.core.runtime import RecorderRuntime
 from app.core.upload_stats import UploadStats
-from app.net.lan import camera_addresses
+from app.net.lan import camera_addresses, published_address
 from app.recorder.recorder_worker import start_record_thread, stop_recorder
 from app.version import SENTINEL_VERSION
 from app.web.webapp import create_app
@@ -40,28 +42,45 @@ def main(argv=None):
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", default=8000, type=int)
     parser.add_argument("--data-dir", type=Path, help="Writable root for settings, logs and relative output paths")
+    parser.add_argument("--container", action="store_true", help="Use Compose networking and host-only token setup")
     parser.add_argument("--desktop-shell-port", type=int, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if not 0 <= args.port <= 65535:
         parser.error("invalid service port")
     if args.desktop_shell_port is not None and not 1 <= args.desktop_shell_port <= 65535:
         parser.error("invalid desktop shell port")
+    if args.container:
+        if not args.data_dir or args.desktop_shell_port is not None or args.reset_admin_token:
+            parser.error("Container mode requires --data-dir and uses docker compose exec sentinel python admin.py")
+        try:
+            args.published = published_address(os.getenv("SENTINEL_LAN_IP", ""), os.getenv("SENTINEL_PORT", ""))
+        except ValueError as error:
+            parser.error(str(error))
+        os.umask(0o077)
     root = args.data_dir.resolve() if args.data_dir else None
     config_dir = root / "app/config" if root else Path(APP_CONFIG_DIR)
     log_path = root / "log/server.log" if root else Path(SERVER_LOG_PATH)
     events_path = root / "log/ai_events.jsonl" if root else Path(AI_EVENTS_PATH)
     config_path = config_dir / "config.json" if root else Path(CONFIG_PATH)
-    config_dir.mkdir(parents=True, exist_ok=True)
-    with instance_lock(config_dir / ".sentinel-service.lock"):
-        if root:
-            os.chdir(root)
-        run_service(args, config_dir, config_path, log_path, events_path)
+    try:
+        if args.container and (not root.is_dir() or not os.access(root, os.W_OK | os.X_OK)):
+            raise PermissionError("Missing or unwritable data mount")
+        config_dir.mkdir(parents=True, exist_ok=True)
+        with instance_lock(config_dir / ".sentinel-service.lock"):
+            if root:
+                os.chdir(root)
+            run_service(args, config_dir, config_path, log_path, events_path)
+    except (OSError, sqlite3.Error) as error:
+        if not args.container:
+            raise
+        parser.error(f"Cannot use {root}. Check the bind mount, UID/GID, permissions and free space. {error}")
 
 
 def run_service(args, config_dir, config_path, log_path, events_path):
     desktop = args.desktop_shell_port is not None
     auth_store = AuthStore(str(config_dir / "auth.sqlite3"))
-    token = auth_store.initialize(reset=args.reset_admin_token)
+    # The container's main process never generates or prints the administrator token.
+    token = None if args.container else auth_store.initialize(reset=args.reset_admin_token)
     if token:
         if desktop:
             desktop_event("token", token=token)
@@ -92,7 +111,8 @@ def run_service(args, config_dir, config_path, log_path, events_path):
     app.config["SERVER_SHUTDOWN"] = http_server.shutdown
     port = http_server.server_port
     bind_ip = http_server.server_address[0]
-    addresses = camera_addresses(bind_ip, port)
+    addresses = [args.published] if args.container else camera_addresses(bind_ip, port)
+    app.config["CONTAINER_MODE"] = args.container
     app.config["CAMFLOW_ADDRESS"] = addresses[0] if addresses else None
     app.config["CAMFLOW_ADDRESSES"] = addresses
     lan = app.config["CAMFLOW_ADDRESS"] or ""
@@ -116,22 +136,37 @@ def run_service(args, config_dir, config_path, log_path, events_path):
                 http_server.shutdown()
             threading.Thread(target=wait_for_parent, name="desktop-control", daemon=True).start()
             desktop_event("ready", url=local_url, lan=lan)
+        elif args.container:
+            print(f"Sentinel v{SENTINEL_VERSION} Server Started\n Dashboard: http://{lan}/\n CamFlow: {lan}\n"
+                  " First login: docker compose exec sentinel python admin.py\n"
+                  " Default ingest: OFF (enable in dashboard)", flush=True)
         else:
             connection = (f" LAN Web: http://{lan}/\n CamFlow: {lan}" if lan
                           else " CamFlow: no LAN address detected")
             print(f"Sentinel v{SENTINEL_VERSION} Server Started\n Dashboard: {local_url}\n"
                   f"{connection}\n"
                   " Default ingest: OFF (enable in dashboard)", flush=True)
-        http_server.serve_forever()
+        # Docker stop sends SIGTERM. Unwind serve_forever just like Ctrl+C;
+        # shutdown() would deadlock if called from the serving thread.
+        if os.name == "posix" and threading.current_thread() is threading.main_thread():
+            previous = signal.signal(signal.SIGTERM, signal.default_int_handler)
+            try:
+                http_server.serve_forever()
+            finally:
+                signal.signal(signal.SIGTERM, previous)
+        else:
+            http_server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
         stop_event.set()
-        cfg_store.set_many({"ingest_enabled": False, "recording": False})
+        stopped = cfg_store.set_many({"ingest_enabled": False, "recording": False})
         stop_recorder(rec_rt, logger)
         for worker in threads.values():
             worker.join(timeout=2)
         http_server.server_close()
+        if args.container and stopped.get("autosave") and not cfg_store.save_to_disk(logger):
+            raise RuntimeError("Cannot save shutdown configuration. Check /data permissions and free space.")
 
 
 if __name__ == "__main__":
