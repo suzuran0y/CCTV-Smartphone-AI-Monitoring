@@ -78,7 +78,7 @@ CamFlow 将 Android 手机变成 [Sentinel](README_CN.md) 的摄像头。手机�
 
 ### 1.3. 安装与升级 [⌃](#top)
 
-1. 先[启动 Sentinel](README_CN.md#sec41)。Windows x64 用户可下载 [Sentinel v1.1.9 目录包](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.9/Sentinel-v1.1.9-Windows-x64.zip)，按 [Windows 部署步骤](README_CN.md#windows-install)操作。使用常开的 Linux 主机时，按 [Docker Compose 部署步骤](README_CN.md#linux-compose)启动服务。
+1. 先[启动 Sentinel](README_CN.md#sec41)。Windows x64 用户可下载 [Sentinel v1.1.9 目录包](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.9/Sentinel-v1.1.9-Windows-x64.zip)，按 [Windows 部署步骤](README_CN.md#windows-install)操作。也可选择在 Linux 主机上[使用 Docker Compose 部署](README_CN.md#linux-compose)。
 2. 在 Android 8.0 或更高版本的手机上下载 [CamFlow v1.2.0](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/camflow-v1.2.0/CamFlow-v1.2.0.apk)，也可以从仓库复制[配套 APK](PhoneCamSender/CamFlow-v1.2.0.apk)。打开 APK，仅对可信来源允许安装。
 3. 从 v1.1.2 升级时直接覆盖安装，保留原配对和三项画质参数。签名不匹配时请先检查安装包来源。卸载会移除本机凭据。
 

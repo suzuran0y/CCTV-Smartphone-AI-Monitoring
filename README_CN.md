@@ -6,8 +6,8 @@
 [![GitHub forks](https://img.shields.io/github/forks/suzuran0y/CCTV-Smartphone-AI-Monitoring?style=social)](#stars)
 [![Version](https://img.shields.io/badge/version-v1.1.9-black)](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)
 [![Python](https://img.shields.io/badge/python-3.9%2B-yellow)](https://www.python.org/)
-[![Windows 10/11 x64](https://img.shields.io/badge/Windows-10%2F11%20x64-0078D4)](#windows-install)
-[![Linux Ubuntu 24.04 x86_64](https://img.shields.io/badge/Linux-Ubuntu%2024.04%20x86__64-E95420?logo=ubuntu&logoColor=white)](#linux-compose)
+[![Windows 10/11](https://img.shields.io/badge/Windows-10%2F11-0078D4)](#windows-install)
+[![Ubuntu 24.04](https://img.shields.io/badge/Ubuntu-24.04-E95420)](#linux-compose)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-green)](CamFlow_UserGuide_CN.md)
 <br>
 [🇺🇸 English](README.md) | [🇨🇳 中文](README_CN.md)
@@ -60,7 +60,6 @@ Sentinel 是一个运行于局域网环境中的分布式实时视觉系统框�
   - [3.1. 环境要求](#sec31)
   - [3.2. 获取项目源码](#sec32)
   - [3.3. PC 端部署](#sec33)
-    - [3.3.4. Linux 家庭主机（Docker Compose）](#linux-compose)
   - [3.4. Android 端部署](#sec34)
 
 - [4. 运行项目](#sec4)
@@ -448,10 +447,10 @@ CamFlow 通过局域网直接连接 Sentinel。手机控制拍摄，PC 负责预
 | 设备 | 下载 | 首次使用 |
 |---|---|---|
 | Windows x64 电脑 | [Sentinel v1.1.9 目录包](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.9/Sentinel-v1.1.9-Windows-x64.zip) | 完整解压，打开 `Sentinel.exe`，点击 [Start Sentinel](#desktop-start)。 |
-| Linux 家庭主机 | [项目源码](#sec32) | 使用 [Docker Compose](#linux-compose) 部署，通过浏览器访问。 |
+| Linux 主机（可选） | [Sentinel v1.1.9 部署包](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.9/Sentinel-v1.1.9-Linux-x64.zip) | 解压后使用 [Docker Compose](#linux-compose) 构建，通过浏览器访问。 |
 | Android 手机 | [CamFlow v1.2.0 安装包](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/camflow-v1.2.0/CamFlow-v1.2.0.apk) | [安装 CamFlow](#sec34) 并[与电脑配对](#camera-pairing)。 |
 
-Windows 目录包和 Android 安装包可跳过源码配置。命令行、源码桌面版和 Linux 容器请先[获取项目源码](#sec32)，再选择[部署方式](#sec33)。
+使用 Windows 目录包和 Android 安装包无需 Linux 或 Docker。仅在从源码运行时需要[获取项目源码](#sec32)。
 
 ### 项目结构 📂
 
@@ -559,7 +558,7 @@ Sentinel/
 |---|---|
 | [Windows 桌面端](#windows-install) | Windows 10 或 11 x64，安装 Microsoft Edge WebView2 Runtime。目录包自带 Python，从源码启动需安装 Python 3.12。 |
 | 命令行服务端 | Windows、macOS 或 Linux，安装 Python 3.9 及以上版本。 |
-| [Linux 家庭主机](#linux-compose) | Ubuntu 24.04 x86_64，Docker Engine 和 Compose 插件。主机无需另装 Python。 |
+| [Linux 主机](#linux-compose)（可选） | Ubuntu 24.04 x86_64，Docker Engine 和 Compose 插件。主机无需另装 Python。 |
 | CamFlow | Android 8.0 及以上版本，允许使用摄像头。手机与 PC 接入同一可信局域网。 |
 
 ---
@@ -581,7 +580,7 @@ cd CCTV-Smartphone-AI-Monitoring
 
 ### 3.3. PC 端部署 [⌃](#top)
 
-使用 Windows 桌面端可直接跳到 [3.3.3](#windows-install)，使用 Linux 容器可直接跳到 [3.3.4](#linux-compose)。以下 3.3.1 和 3.3.2 适用于命令行服务端。
+Windows 桌面端见 [3.3.3](#windows-install)，可选的 Linux 主机部署见 [3.3.4](#linux-compose)。3.3.1 和 3.3.2 适用于命令行服务端。
 
 #### 3.3.1. 创建虚拟环境（推荐）
 > Windows 系统
@@ -642,11 +641,11 @@ $buildPython = ".\.local-validation\desktop-build-env\Scripts\python.exe"
 
 <a id="linux-compose"></a>
 
-#### 3.3.4. Linux 家庭主机（Docker Compose）
+#### 3.3.4. Linux 主机（Docker Compose，可选）
 
-让常开的 Linux 主机接收手机画面。日常使用的电脑关机后，仍可在同一局域网内通过浏览器管理 Sentinel。适用于 Ubuntu 24.04 x86_64 单实例，使用 [Docker Engine 和 Compose 插件](https://docs.docker.com/engine/install/ubuntu/)。目前不涵盖 ARM、厂商 NAS 或公网部署。
+如需在电脑关机后继续接收手机画面，可在常开的 Linux 主机上部署 Sentinel，通过同一局域网内的浏览器管理。此方式适用于 Ubuntu 24.04 x86_64 单实例，需要 [Docker Engine 和 Compose 插件](https://docs.docker.com/engine/install/ubuntu/)。目前不涵盖 ARM、厂商 NAS 或公网部署。
 
-在主机上[获取源码](#sec32)，进入含 `compose.yaml` 的项目根目录。以下命令只在首次部署时执行。使用有 Docker 权限的普通账户。
+完整解压 [Sentinel v1.1.9 部署包](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.9/Sentinel-v1.1.9-Linux-x64.zip)，保留隐藏文件，也可使用[项目源码](#sec32)。进入含 `compose.yaml` 的目录，以有 Docker 权限的普通账户执行以下首次配置。首次构建需要联网。
 
 ```bash
 docker compose version
@@ -1761,9 +1760,9 @@ umask 077
 tar -czf "../sentinel-$(date +%Y%m%d-%H%M%S).tar.gz" .env sentinel-data
 ```
 
-**升级**　保留 `.env` 和 `sentinel-data`，更新项目源码后运行 `docker compose up -d --build`。用原令牌登录，检查配对列表和[录像与截图](#media-library)。保持原访问地址时，已配对手机可继续使用。
+**升级**　保留 `.env` 和 `sentinel-data`，更新部署包或项目源码后运行 `docker compose up -d --build`。用原令牌登录，检查配对列表和[录像与截图](#media-library)。保持原访问地址时，已配对手机可继续使用。
 
-**恢复**　停止旧实例，在另一份项目源码根目录中确认尚无 `.env` 和 `sentinel-data`。运行 `tar -xzf ../sentinel-YYYYMMDD-HHMMSS.tar.gz`，将文件名换成自己的备份。确认目录所有者、访问权限、主机 IP 和端口后，再执行 `docker compose up -d --build`。恢复的是备份时的凭据和权限，请重新撤销备份后移除的设备。若管理员令牌曾更换，也请再次重置。
+**恢复**　停止旧实例，在新解压的部署包或全新源码目录中确认尚无 `.env` 和 `sentinel-data`。运行 `tar -xzf ../sentinel-YYYYMMDD-HHMMSS.tar.gz`，将文件名换成自己的备份。确认目录所有者、访问权限、主机 IP 和端口后，再执行 `docker compose up -d --build`。恢复的是备份时的凭据和权限，请重新撤销备份后移除的设备。若管理员令牌曾更换，也请再次重置。
 
 ---
 
@@ -1771,7 +1770,7 @@ tar -czf "../sentinel-$(date +%Y%m%d-%H%M%S).tar.gz" .env sentinel-data
 
 ### 5.3. 版本进展 [⌃](#top)
 
-Sentinel v1.1.9 新增 [Linux 家庭主机的 Docker Compose 部署方式](#linux-compose)，优化了配对二维码显示，并修复了连续截图可能覆盖同名文件的问题。
+Sentinel v1.1.9 新增可选的 [Linux 主机部署方式](#linux-compose)，优化了配对二维码显示，并修复了连续截图可能覆盖同名文件的问题。
 
 历次更新详见 [更新日志 · Issue #2](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/issues/2)。
 

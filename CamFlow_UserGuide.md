@@ -78,7 +78,7 @@ You can pair multiple phones. They share one stream. The latest accepted frame f
 
 ### 1.3. Installation and Upgrades [⌃](#top)
 
-1. [Start Sentinel](README.md#sec41) on the PC. On Windows x64, download [Sentinel v1.1.9](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.9/Sentinel-v1.1.9-Windows-x64.zip) and follow the [Windows setup instructions](README.md#windows-install). For an always-on Linux host, follow the [Docker Compose setup](README.md#linux-compose).
+1. [Start Sentinel](README.md#sec41) on the PC. On Windows x64, download [Sentinel v1.1.9](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/sentinel-v1.1.9/Sentinel-v1.1.9-Windows-x64.zip) and follow the [Windows setup instructions](README.md#windows-install). For a Linux host, see the optional [Docker Compose setup](README.md#linux-compose).
 2. On Android 8.0 or later, download [CamFlow v1.2.0](https://github.com/suzuran0y/CCTV-Smartphone-AI-Monitoring/releases/download/camflow-v1.2.0/CamFlow-v1.2.0.apk) or copy the [bundled APK](PhoneCamSender/CamFlow-v1.2.0.apk) from the repository. Open the APK and allow installation only from a trusted source.
 3. Install over v1.1.2 to retain the pairing and all three capture preferences. Check the source if Android reports a signing mismatch. Uninstalling removes the local credential.
 
